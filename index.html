@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>IT Asset Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --orange: #f97316;
+  --orange-d: #ea580c;
+  --orange-dd: #c2410c;
+  --navy: #07111d;
+  --navy-2: #0d1c30;
+  --navy-3: #162035;
+  --cream: #f4f2ed;
+  --cream-2: #ece9e2;
+  --cream-3: #e5e2d8;
+  --white: #ffffff;
+  --text-1: #0f172a;
+  --text-2: #475569;
+  --text-3: #94a3b8;
+}
+* { font-family: 'DM Sans', sans-serif; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  color: var(--text-1);
+}
+
+/* ── SIDEBAR ─────────────────────────── */
+.sb {
+  background: var(--navy);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 0% 0%, rgba(249,115,22,.07) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 100% 100%, rgba(99,102,241,.05) 0%, transparent 60%);
+  border-right: 1px solid rgba(255,255,255,.06);
+}
+.sb-logo-box { background: linear-gradient(135deg,#f97316,#ea580c); border-radius: 12px; box-shadow: 0 4px 16px rgba(249,115,22,.4); }
+.sb-item {
+  color: rgba(255,255,255,.45);
+  border-radius: 12px;
+  transition: all .18s ease;
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; font-size: 13.5px; font-weight: 500;
+  cursor: pointer; position: relative; border: none; background: none; width: 100%; text-align: left;
+}
+.sb-item:hover { color: rgba(255,255,255,.85); background: rgba(255,255,255,.07); }
+.sb-item.active {
+  color: #fff; font-weight: 700;
+  background: linear-gradient(135deg, rgba(249,115,22,.22) 0%, rgba(249,115,22,.08) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+.sb-item.active::before {
+  content:''; position:absolute; left:0; top:8px; bottom:8px; width:3px;
+  background: linear-gradient(180deg,#f97316,#ea580c); border-radius:0 3px 3px 0;
+}
+.sb-badge {
+  margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+  background: rgba(249,115,22,.18); color: #fb923c;
+}
+.sb-item.active .sb-badge { background: rgba(249,115,22,.35); color: #fdba74; }
+.sb-sep { font-size: 9.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: rgba(255,255,255,.2); padding: 16px 12px 6px; }
+
+/* ── CARDS ───────────────────────────── */
+.card {
+  background: var(--white);
+  border-radius: 22px;
+  box-shadow: 0 2px 16px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.04);
+}
+
+/* ── STAT CARDS ──────────────────────── */
+.sc { border-radius: 20px; padding: 24px 22px; position: relative; overflow: hidden; cursor: default; transition: transform .2s, box-shadow .2s; }
+.sc:hover { transform: translateY(-3px); }
+.sc::before, .sc::after { content:''; position:absolute; border-radius:50%; pointer-events:none; }
+.sc::before { top:-40px; right:-30px; width:120px; height:120px; background:rgba(255,255,255,.13); }
+.sc::after  { bottom:-30px; right:20px; width:80px; height:80px; background:rgba(255,255,255,.07); }
+.sc-total { background: linear-gradient(135deg,#1e293b 0%,#0f172a 100%); box-shadow: 0 8px 32px rgba(15,23,42,.3); }
+.sc-pc    { background: linear-gradient(135deg,#f97316 0%,#dc2626 100%); box-shadow: 0 8px 32px rgba(249,115,22,.35); }
+.sc-pr    { background: linear-gradient(135deg,#8b5cf6 0%,#6366f1 100%); box-shadow: 0 8px 32px rgba(99,102,241,.35); }
+.sc-sv    { background: linear-gradient(135deg,#0ea5e9 0%,#2563eb 100%); box-shadow: 0 8px 32px rgba(14,165,233,.35); }
+.sc-num   { font-size: 40px; font-weight: 900; color: #fff; line-height: 1; letter-spacing: -2px; }
+.sc-label { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.65); text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
+.sc-sub   { font-size: 11px; color: rgba(255,255,255,.4); margin-top: 14px; font-weight: 500; }
+
+/* ── INPUTS ──────────────────────────── */
+.inp {
+  width: 100%; background: var(--cream); border: 1.5px solid var(--cream-3);
+  border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-weight: 500;
+  color: var(--text-1); outline: none; transition: all .2s; font-family: inherit;
+  appearance: none;
+}
+.inp::placeholder { color: var(--text-3); font-weight: 400; }
+.inp:focus { background: var(--white); border-color: var(--orange); box-shadow: 0 0 0 4px rgba(249,115,22,.13); }
+select.inp { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+select.inp option { background: #fff; font-weight: 400; }
+textarea.inp { resize: vertical; }
+
+/* ── BUTTONS ─────────────────────────── */
+.btn-p {
+  background: linear-gradient(135deg, var(--orange), var(--orange-dd));
+  color: #fff; border: none; cursor: pointer; font-weight: 700; font-family: inherit;
+  box-shadow: 0 4px 16px rgba(249,115,22,.4); border-radius: 12px; transition: all .2s;
+  letter-spacing: .01em; white-space: nowrap;
+}
+.btn-p:hover { box-shadow: 0 6px 24px rgba(249,115,22,.55); transform: translateY(-1px); }
+.btn-p:active { transform: translateY(0); box-shadow: 0 2px 8px rgba(249,115,22,.3); }
+.btn-s {
+  background: var(--white); color: var(--text-2); border: 1.5px solid var(--cream-3);
+  cursor: pointer; font-weight: 600; font-family: inherit; border-radius: 12px; transition: all .2s;
+}
+.btn-s:hover { background: var(--cream); border-color: var(--cream-2); }
+
+/* ── TABLE ───────────────────────────── */
+.tbl-h { background: #f9f8f5; }
+.th { padding: 12px 18px; text-align:left; font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.09em; color:var(--text-3); white-space:nowrap; border-bottom: 1px solid var(--cream-2); }
+.td { padding: 14px 18px; border-bottom: 1px solid #f5f4f0; font-size:13px; vertical-align:middle; }
+.tbl-row { transition: background .12s; }
+.tbl-row:hover td { background: #fffbf8; }
+.tbl-row:last-child td { border-bottom: none; }
+
+/* ── BADGES ──────────────────────────── */
+.badge { display:inline-flex; align-items:center; font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:99px; }
+.badge-g { background:#ecfdf5; color:#065f46; border:1.5px solid #a7f3d0; }
+.badge-b { background:#eff6ff; color:#1d4ed8; border:1.5px solid #bfdbfe; }
+.badge-r { background:#fef2f2; color:#991b1b; border:1.5px solid #fecaca; }
+
+/* ── MODAL ───────────────────────────── */
+.modal-bg { background: rgba(7,17,29,.6); backdrop-filter: blur(6px); }
+
+/* ── ACTION BTNS ─────────────────────── */
+.act { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:9px; cursor:pointer; transition:all .15s; border:none; font-family:inherit; }
+.act-gray { background:#f1f0ec; color:var(--text-2); }
+.act-gray:hover { background:#e8e7e2; }
+.act-green { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+.act-green:hover { background:#d1fae5; }
+.act-orange { background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; }
+.act-orange:hover { background:#ffedd5; }
+.act-blue { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+.act-blue:hover { background:#dbeafe; }
+.act-red { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
+.act-red:hover { background:#fee2e2; }
+
+/* ── BOTTOM NAV ──────────────────────── */
+.bnav { background: var(--white); border-top: 1px solid var(--cream-2); box-shadow: 0 -4px 24px rgba(0,0,0,.07); }
+.bnav-item { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px 2px; cursor:pointer; border:none; background:none; font-family:inherit; transition:color .15s; }
+.bnav-item .ni { font-size:20px; line-height:1; opacity:.4; transition:opacity .15s; }
+.bnav-item .nl { font-size:9px; font-weight:700; margin-top:2px; color: var(--text-3); transition:color .15s; text-transform:uppercase; letter-spacing:.04em; }
+.bnav-item.active .ni { opacity:1; }
+.bnav-item.active .nl { color: var(--orange); }
+
+/* ── ANIMATIONS ──────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin .75s linear infinite; display:inline-block; }
+@keyframes slideUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+.au  { animation: slideUp .35s cubic-bezier(.22,1,.36,1) both; }
+.au1 { animation-delay: .04s; }
+.au2 { animation-delay: .08s; }
+.au3 { animation-delay: .13s; }
+.au4 { animation-delay: .18s; }
+.au5 { animation-delay: .23s; }
+/* Scrollbar ngang đậm để dễ kéo */
+::-webkit-scrollbar { width:6px; height:8px; }
+::-webkit-scrollbar-thumb { background:#94a3b8; border-radius:6px; }
+::-webkit-scrollbar-thumb:hover { background:#64748b; }
+::-webkit-scrollbar-track { background:#e2e8f0; border-radius:6px; }
+/* Scrollbar dọc nhỏ hơn */
+::-webkit-scrollbar:vertical { width:5px; }
+::-webkit-scrollbar-track:vertical { background:transparent; }
+
+/* ── FIELD LABEL ─────────────────────── */
+.flbl { font-size:11px; font-weight:800; color:var(--text-3); text-transform:uppercase; letter-spacing:.09em; margin-bottom:6px; display:block; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ════════════════════════════════════════════════════
+//  ⚙️  CẤU HÌNH — DÁN SCRIPT URL VÀO ĐÂY
+// ════════════════════════════════════════════════════
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbylFV8_dHxujmVhyGGUQ3efrQU6z0C2nk1H0jbK58rAWXCKdXxtAhEinYuTZQMHB_7i/exec';
+// ════════════════════════════════════════════════════
+
+const API_READY = SCRIPT_URL && !SCRIPT_URL.includes('PASTE');
+const PAGES = { DASH:'dash', PC:'pc', PR:'pr', SV:'sv', SUM:'sum', HIST:'hist', EMP:'emp', FIN:'fin' };
+const COMPANIES   = ['LHH','TTP','AVC','M4H','Lâm Hải','Osaka'];
+const DEPARTMENTS = ['Ban Giám Đốc','Phòng KD & Marketing','Phòng XNK','Phòng R&D','Phòng Kỹ thuật','Phòng HC-NS','KSNB -QUY TRÌNH HỆ THỐNG','Bảo trì','IT','Tính giá','Kế toán','Mua hàng','Gia công','Kế hoạch','CHẤT LƯỢNG QC&QA','KHO','Mẫu - Cơ khí - Sơn tĩnh điện - Cải tiến -  Đan - Gỗ Hàng Trắng-Gỗ Xi măng','Hoàn Thiện - Đóng gói','Máy chạy dây','Bảo vệ','Ban Giám Đốc TTP','Phòng Kinh Doanh TTP','Phòng R&D - Tính giá TTP','Phòng gia công ngoài TTP','Lò Tân Khánh TTP','Lò ga TTP','Kho vận TTP','XƯỞNG BÁN SỨ TTP'];
+const PC_TYPES    = ['Laptop','PC'];
+const PR_TYPES    = ['Máy in','Máy photo'];
+const SV_TYPES    = ['NAS','Server','Switch','Đầu ghi','Camera'];
+const PC_STATUS   = ['Đang dùng','Trong kho','Hỏng'];
+const TYPE_LABEL  = { pc:'Máy tính/Laptop', pr:'Máy in/Photo', sv:'Server & Thiết bị' };
+const PAGE_SIZE   = 100;
+const SHEET_NAME  = { pc:'PC-Laptop', pr:'May in-Photo', sv:'Server-TB' };
+const EMP_STATUS  = ['Đang làm','Đã nghỉ'];
+const POSITIONS   = ['Giám đốc','Phó Giám đốc','Trưởng phòng','Phó phòng','Nhân viên','Kỹ sư','Kỹ thuật viên','Thực tập sinh'];
+
+// ══════════ API & STORAGE ══════════
+const loadImg = id => { try { return localStorage.getItem('img_'+id)||null; } catch { return null; } };
+const saveImg = (id,b64) => { try { b64?localStorage.setItem('img_'+id,b64):localStorage.removeItem('img_'+id); } catch {} };
+const apiCall = async (payload) => {
+  if (!API_READY) throw new Error('Chưa cấu hình SCRIPT_URL');
+  const sep = SCRIPT_URL.includes('?')?'&':'?';
+  const url = payload ? `${SCRIPT_URL}${sep}d=${encodeURIComponent(JSON.stringify(payload))}` : SCRIPT_URL;
+  const res = await fetch(url, { redirect:'follow' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error||'Lỗi Apps Script');
+  return data;
+};
+
+// ══════════ UTILITIES ══════════
+const genId    = () => Math.random().toString(36).substr(2,9);
+// Lấy thời gian Việt Nam (UTC+7)
+const _vnNow   = () => new Date(Date.now() + 7*3600*1000);
+const nowISO   = () => { const d=_vnNow(); return d.toISOString().slice(0,19).replace('T',' '); }; // "2026-07-31 13:52:00"
+const todayStr = () => _vnNow().toISOString().slice(0,10); // "2026-07-31"
+
+const parseAnyDate = s => {
+  if(!s) return null;
+  const str = String(s).trim();
+  const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(iso) {
+    if(str.length > 10) {
+      // Hỗ trợ cả "YYYY-MM-DDTHH:mm:ss[Z]" (UTC cũ) và "YYYY-MM-DD HH:mm:ss" (VN mới)
+      return new Date(str.includes('T') ? str : str.replace(' ','T'));
+    }
+    // Date-only → thêm T12:00:00 để tránh lệch ngày do múi giờ
+    return new Date(`${iso[1]}-${iso[2]}-${iso[3]}T12:00:00`);
+  }
+  try { const dt = new Date(str.replace(/\([^)]*\)/,'').trim()); if(!isNaN(dt.getTime())) return dt; } catch {}
+  return null;
+};
+const pad2 = n => String(n).padStart(2,'0');
+const fmtD  = s => { if(!s||s==='—') return '—'; const dt=parseAnyDate(s); if(!dt) return String(s); return `${pad2(dt.getDate())}/${pad2(dt.getMonth()+1)}/${dt.getFullYear()}`; };
+const fmtDT = s => { if(!s||s==='—') return '—'; const dt=parseAnyDate(s); if(!dt) return String(s); return `${pad2(dt.getDate())}/${pad2(dt.getMonth()+1)}/${dt.getFullYear()} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`; };
+const xlsD  = s => { if(!s) return ''; const dt=parseAnyDate(s); if(!dt) return String(s); return `${pad2(dt.getDate())}/${pad2(dt.getMonth()+1)}/${dt.getFullYear()}`; };
+const xlsDT = s => { if(!s) return ''; const dt=parseAnyDate(s); if(!dt) return String(s); return `${pad2(dt.getDate())}/${pad2(dt.getMonth()+1)}/${dt.getFullYear()} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`; };
+// Chuyển bất kỳ định dạng ngày nào → YYYY-MM-DD (chuẩn cho <input type="date">)
+const toDateVal = s => { if(!s) return ''; const dt=parseAnyDate(s); if(!dt) return ''; return `${dt.getFullYear()}-${pad2(dt.getMonth()+1)}-${pad2(dt.getDate())}`; };
+const toNum    = v => Number(String(v||'').replace(/[^\d.]/g,''))||0;
+const fmtVND   = v => { const n=toNum(v); if(n>=1e9) return (n/1e9).toFixed(2).replace(/\.?0+$/,'')+' tỷ'; if(n>=1e6) return Math.round(n/1e6)+' tr'; return n.toLocaleString('vi-VN'); };
+const fmtVNDFull = v => toNum(v).toLocaleString('vi-VN')+' ₫';
+const getNextItemId = (assets) => {
+  if(!assets.length) return 'IT-0001';
+  const nums = assets.map(a=>parseInt(a.itemId?.replace('IT-',''))||0);
+  return `IT-${String(Math.max(...nums)+1).padStart(4,'0')}`;
+};
+const compressImage = file => new Promise(resolve => {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const MAX=600; let w=img.width,h=img.height;
+      if(w>MAX){h=Math.round(h*MAX/w);w=MAX;} if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      resolve(c.toDataURL('image/jpeg',.72));
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ══════════ BASE UI ══════════
+function Toast({ msg, type, onClose }) {
+  useEffect(()=>{ const t=setTimeout(onClose,5000); return()=>clearTimeout(t); },[]);
+  const c = type==='error'?{bg:'#fef2f2',b:'#fca5a5',t:'#991b1b',i:'✕'}:type==='ok'?{bg:'#f0fdf4',b:'#86efac',t:'#166534',i:'✓'}:{bg:'#fff7ed',b:'#fed7aa',t:'#9a3412',i:'ℹ'};
+  return (
+    <div style={{background:c.bg,border:`1.5px solid ${c.b}`,color:c.t}} className="fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:w-80 z-50 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 au">
+      <span style={{background:c.b}} className="w-6 h-6 rounded-full flex items-center justify-center text-xs flex-shrink-0 font-black">{c.i}</span>
+      <span className="text-sm flex-1 leading-snug font-semibold">{msg}</span>
+      <button onClick={onClose} className="opacity-40 hover:opacity-70 text-xl leading-none font-light cursor-pointer">×</button>
+    </div>
+  );
+}
+
+function LoadingScreen() {
+  return (
+    <div style={{background:'var(--cream)'}} className="min-h-screen flex items-center justify-center">
+      <div className="text-center au">
+        <div className="sb-logo-box w-16 h-16 flex items-center justify-center text-white font-black text-xl mx-auto mb-6">IT</div>
+        <div style={{border:'3px solid var(--orange)',borderTopColor:'transparent'}} className="w-8 h-8 rounded-full spin mx-auto mb-4"></div>
+        <p style={{color:'var(--text-2)'}} className="font-semibold text-sm">Đang tải dữ liệu...</p>
+        <p style={{color:'var(--text-3)'}} className="text-xs mt-1">Lần đầu có thể mất 5–10 giây</p>
+      </div>
+    </div>
+  );
+}
+
+function SetupScreen() {
+  return (
+    <div style={{background:'var(--cream)'}} className="min-h-screen flex items-center justify-center p-4">
+      <div className="card p-8 max-w-xl w-full au">
+        <div className="sb-logo-box w-12 h-12 flex items-center justify-center text-white font-black text-base mb-5">⚙</div>
+        <h1 className="text-xl font-black mb-1" style={{color:'var(--text-1)'}}>Cần cấu hình Google Sheets</h1>
+        <p className="text-sm mb-6" style={{color:'var(--text-2)'}}>App chưa kết nối với database.</p>
+        <div className="space-y-3">
+          {[['1','Tạo Google Sheet mới'],['2','Mở Apps Script → dán code google-apps-script.js'],['3','Deploy → Web app → Anyone → Copy URL'],['4','Dán URL vào SCRIPT_URL trong file HTML']].map(([n,t])=>(
+            <div key={n} className="flex gap-3 items-start">
+              <div className="sb-logo-box w-7 h-7 text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-black rounded-lg">{n}</div>
+              <p className="text-sm mt-0.5" style={{color:'var(--text-2)'}}>{t}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Modal({ title, onClose, size='md', children }) {
+  const w = {sm:'max-w-sm',md:'max-w-lg',lg:'max-w-2xl'}[size];
+  return (
+    <div className="modal-bg fixed inset-0 flex items-end md:items-center justify-center z-50 p-0 md:p-4">
+      <div className={`bg-white w-full ${w} max-h-[92vh] md:max-h-[88vh] overflow-y-auto rounded-t-3xl md:rounded-3xl shadow-2xl au`}>
+        <div className="flex items-center justify-between px-6 py-4" style={{borderBottom:'1px solid #f0ede6'}}>
+          <h2 className="font-black text-base" style={{color:'var(--text-1)'}}>{title}</h2>
+          <button onClick={onClose} style={{background:'var(--cream)',color:'var(--text-3)'}} className="w-8 h-8 rounded-xl flex items-center justify-center text-xl hover:opacity-70 transition-opacity font-light cursor-pointer">×</button>
+        </div>
+        <div className="px-6 py-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmDlg({ message, onConfirm, onCancel, danger=false }) {
+  return (
+    <div className="modal-bg fixed inset-0 flex items-end md:items-center justify-center z-50">
+      <div className="bg-white rounded-t-3xl md:rounded-3xl p-6 w-full md:max-w-sm shadow-2xl au">
+        <p className="mb-5 text-sm leading-relaxed font-medium" style={{color:'var(--text-2)'}}>{message}</p>
+        <div className="flex gap-3">
+          <button onClick={onCancel} className="btn-s flex-1 py-3 rounded-xl text-sm">Hủy</button>
+          <button onClick={onConfirm} className={`flex-1 py-3 rounded-xl text-sm text-white font-bold ${danger?'bg-red-500':'btn-p'}`} style={danger?{}:{background:'linear-gradient(135deg,#f97316,#c2410c)'}}>Xác nhận</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, req, children }) {
+  return (
+    <div>
+      <label className="flbl">{label}{req&&<span style={{color:'var(--orange)'}} className="ml-0.5">*</span>}</label>
+      {children}
+    </div>
+  );
+}
+
+function SelectOrInput({ options, value, onChange, placeholder='-- Chọn --' }) {
+  const [showCustom, setShowCustom] = useState(()=>!!(value&&!options.includes(value)));
+  return (
+    <div className="space-y-2">
+      <select className="inp" value={showCustom?'__other__':(value||'')} onChange={e=>{ if(e.target.value==='__other__'){setShowCustom(true);onChange('');}else{setShowCustom(false);onChange(e.target.value);} }}>
+        <option value="">{placeholder}</option>
+        {options.map(o=><option key={o} value={o}>{o}</option>)}
+        <option value="__other__">Khác (nhập tay)</option>
+      </select>
+      {showCustom&&<input className="inp" placeholder="Nhập vào..." value={value||''} onChange={e=>onChange(e.target.value)} autoFocus/>}
+    </div>
+  );
+}
+
+function ImageUpload({ value, onChange }) {
+  const ref = useRef();
+  const handle = async e => {
+    const file=e.target.files[0]; if(!file)return;
+    if(file.size>5*1024*1024){alert('File quá lớn (tối đa 5MB)');return;}
+    onChange(await compressImage(file)); e.target.value='';
+  };
+  return (
+    <div>
+      {value
+        ?<div className="relative inline-block">
+          <img src={value} alt="" className="w-36 h-28 object-cover rounded-2xl" style={{border:'2px solid var(--cream-2)'}}/>
+          <button onClick={()=>onChange(null)} className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center shadow-lg font-black cursor-pointer">×</button>
+        </div>
+        :<button type="button" onClick={()=>ref.current?.click()} style={{border:'2px dashed var(--cream-3)',color:'var(--text-3)',background:'var(--cream)'}} className="flex items-center gap-2 rounded-2xl px-4 py-4 text-sm hover:border-orange-300 hover:text-orange-400 w-full justify-center transition-all font-medium cursor-pointer">
+          📷 Chọn ảnh thiết bị
+        </button>}
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={handle}/>
+    </div>
+  );
+}
+
+function StatusBadge({ status }) {
+  const map = { 'Đang dùng':'badge-g', 'Trong kho':'badge-b', 'Hỏng':'badge-r' };
+  return <span className={`badge ${map[status]||'badge'}`} style={!map[status]?{background:'#f1f0ec',color:'var(--text-2)',border:'1.5px solid var(--cream-3)'}:{}}>{status||'—'}</span>;
+}
+
+// ══════════ ASSET FORM ══════════
+function AssetForm({ type, asset, allAssets, onSave, onClose }) {
+  const isEdit=!!asset;
+  const loaiOpts=type==='pc'?PC_TYPES:type==='pr'?PR_TYPES:SV_TYPES;
+  // Khi thêm mới: userName và boPhan để trống, trangThai = Trong kho
+  const blank={type,id:null,itemId:isEdit?asset.itemId:getNextItemId(allAssets),createdAt:isEdit?asset.createdAt:nowISO(),image:null,ghiChu:'',userName:'',pcName:'',tenThietBi:'',description:'',boPhan:'',loai:loaiOpts[0],ngayMua:'',baoHanh:'',congTy:'LHH',trangThai:type==='pc'?'Trong kho':'',thuongHieu:'',modelSerial:'',nguyenGia:''};
+  const [f,setF]=useState(isEdit?{...blank,...asset,ngayMua:toDateVal(asset.ngayMua),baoHanh:toDateVal(asset.baoHanh)}:blank);
+  const [err,setErr]=useState('');
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  const submit=()=>{
+    if(type==='pc'&&!f.pcName?.trim())return setErr('Vui lòng nhập Tên máy tính');
+    if((type==='pr'||type==='sv')&&!f.tenThietBi?.trim())return setErr('Vui lòng nhập Tên thiết bị');
+    // Không bắt buộc boPhan khi thêm mới (thiết bị nhập kho chưa có bộ phận)
+    setErr(''); onSave({...f,id:f.id||genId()});
+  };
+  return (
+    <div className="space-y-4">
+      {err&&<div className="text-sm p-3 rounded-2xl font-semibold" style={{background:'#fef2f2',color:'#991b1b',border:'1.5px solid #fecaca'}}>{err}</div>}
+
+      {/* Khi thêm mới: banner thông báo quy trình */}
+      {!isEdit&&<div className="rounded-xl px-3 py-2.5 flex items-start gap-2" style={{background:'#eff6ff',border:'1.5px solid #bfdbfe'}}>
+        <span className="text-sm flex-shrink-0 mt-0.5">📦</span>
+        <p className="text-xs font-semibold" style={{color:'#1d4ed8'}}>Thiết bị mới nhập kho — Người dùng & Bộ phận sẽ được gán qua chức năng <strong>Bàn giao</strong></p>
+      </div>}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Mã ItemID">
+          <input className="inp font-mono font-black" style={{color:'var(--orange)',background:'#fff7ed',borderColor:'#fed7aa'}} value={f.itemId} readOnly/>
+        </Field>
+        <Field label="Thời gian tạo">
+          <input className="inp text-xs" style={{color:'var(--text-3)'}} value={fmtDT(f.createdAt)} readOnly/>
+        </Field>
+      </div>
+
+      {/* Khi sửa: hiển thị người dùng & bộ phận hiện tại dạng read-only */}
+      {isEdit&&(f.userName||f.boPhan)&&<div className="rounded-xl px-3 py-2.5" style={{background:'var(--cream)',border:'1px solid var(--cream-3)'}}>
+        <p className="text-[10px] font-black uppercase tracking-wider mb-1.5" style={{color:'var(--text-3)'}}>Thông tin bàn giao hiện tại</p>
+        <div className="grid grid-cols-2 gap-3">
+          {f.userName&&<div><p className="flbl">Người sử dụng</p><p className="text-sm font-black mt-0.5" style={{color:'var(--text-1)'}}>{f.userName}</p></div>}
+          {f.boPhan&&<div><p className="flbl">Bộ phận</p><p className="text-sm font-black mt-0.5" style={{color:'var(--text-1)'}}>{f.boPhan}</p></div>}
+        </div>
+        <p className="text-[10px] font-medium mt-2" style={{color:'var(--text-3)'}}>✏️ Thay đổi qua chức năng Bàn giao / Thu hồi</p>
+      </div>}
+
+      {(type==='pr'||type==='sv')&&<Field label="Tên thiết bị" req><input className="inp" value={f.tenThietBi} onChange={e=>set('tenThietBi',e.target.value)} placeholder="VD: HP LaserJet Pro M404n"/></Field>}
+      {type==='pc'&&<Field label="Tên máy tính" req><input className="inp" value={f.pcName} onChange={e=>set('pcName',e.target.value)} placeholder="VD: LAPTOP-NVAN, PC-KD01"/></Field>}
+      {(type==='pc'||type==='sv')&&<Field label="Cấu hình / Mô tả"><textarea className="inp" rows={2} value={f.description} onChange={e=>set('description',e.target.value)} placeholder={type==='pc'?'i5, 8GB RAM, 256GB SSD...':'Thông số kỹ thuật...'}/></Field>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Thương hiệu"><input className="inp" value={f.thuongHieu} onChange={e=>set('thuongHieu',e.target.value)} placeholder="Dell, HP, Lenovo..."/></Field>
+        <Field label="Model / Serial"><input className="inp" value={f.modelSerial} onChange={e=>set('modelSerial',e.target.value)} placeholder="Model hoặc số serial"/></Field>
+      </div>
+      <Field label="Nguyên giá (VNĐ)">
+        <div className="relative">
+          <input type="number" min="0" step="500000" className="inp pr-12" value={f.nguyenGia} onChange={e=>set('nguyenGia',e.target.value)} placeholder="0"/>
+          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black pointer-events-none" style={{color:'var(--text-3)'}}>₫</span>
+        </div>
+        {toNum(f.nguyenGia)>0&&<p className="text-xs font-semibold mt-1" style={{color:'var(--orange)'}}>{fmtVNDFull(f.nguyenGia)}</p>}
+      </Field>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Loại thiết bị"><SelectOrInput options={loaiOpts} value={f.loai} onChange={v=>set('loai',v)}/></Field>
+        <Field label="Công ty"><SelectOrInput options={COMPANIES} value={f.congTy} onChange={v=>set('congTy',v)}/></Field>
+      </div>
+      {type==='pc'&&<div className="grid grid-cols-2 gap-3">
+        <Field label="Ngày mua"><input type="date" className="inp" value={f.ngayMua} onChange={e=>set('ngayMua',e.target.value)}/></Field>
+        <Field label="Bảo hành đến"><input type="date" className="inp" value={f.baoHanh} onChange={e=>set('baoHanh',e.target.value)}/></Field>
+      </div>}
+      {type==='pc'&&<Field label="Trạng thái"><SelectOrInput options={PC_STATUS} value={f.trangThai} onChange={v=>set('trangThai',v)}/></Field>}
+      <Field label="Hình ảnh (tùy chọn)"><ImageUpload value={f.image} onChange={v=>set('image',v)}/></Field>
+      <Field label="Ghi chú"><textarea className="inp" rows={2} value={f.ghiChu} onChange={e=>set('ghiChu',e.target.value)}/></Field>
+      <div className="flex gap-3 pt-2">
+        <button onClick={onClose} className="btn-s flex-1 py-3 rounded-xl text-sm">Hủy</button>
+        <button onClick={submit} className="btn-p flex-1 py-3 rounded-xl text-sm text-white">{isEdit?'Lưu thay đổi':'Thêm vào kho'}</button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════ ASSIGN / RETURN ══════════
+function AssignModal({ asset, employees, onAssign, onClose, onGoCreateEmployee }) {
+  const [selDept,   setSelDept]   = useState('');
+  const [searchEmp, setSearchEmp] = useState('');
+  const [selEmp,    setSelEmp]    = useState(null);
+  const [date,      setDate]      = useState(todayStr());
+  const [notes,     setNotes]     = useState('');
+  const [err,       setErr]       = useState('');
+
+  const activeEmps   = (employees||[]).filter(e=>e.trangThai!=='Đã nghỉ');
+  const deptList     = [...new Set(activeEmps.map(e=>e.boPhan).filter(Boolean))].sort();
+  const deptFiltered = selDept ? activeEmps.filter(e=>e.boPhan===selDept) : activeEmps;
+  const empList      = searchEmp.trim()
+    ? deptFiltered.filter(e=>[e.name,e.boPhan,e.chucVu].some(v=>v?.toLowerCase().includes(searchEmp.toLowerCase())))
+    : deptFiltered;
+  const noEmps     = activeEmps.length === 0;
+  const noneInDept = !noEmps && empList.length === 0;
+
+  const submit = () => {
+    if(!selEmp) return setErr('Vui lòng chọn nhân viên nhận thiết bị');
+    onAssign({toUser:selEmp.name, toDept:selEmp.boPhan||'', date, notes, employeeId:selEmp.id});
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Asset info */}
+      <div className="rounded-xl p-3" style={{background:'#fff7ed',border:'1.5px solid #fed7aa'}}>
+        <div className="flex items-center gap-2">
+          <span className="font-mono font-black text-sm" style={{color:'var(--orange)'}}>{asset.itemId}</span>
+          <span className="font-bold text-sm" style={{color:'var(--text-1)'}}>{asset.pcName||asset.tenThietBi}</span>
+        </div>
+        {asset.userName&&<div className="text-xs mt-0.5 font-medium" style={{color:'var(--text-3)'}}>Đang giữ: {asset.userName}</div>}
+      </div>
+
+      {err&&<div className="text-sm p-3 rounded-xl font-semibold" style={{background:'#fef2f2',color:'#991b1b',border:'1.5px solid #fecaca'}}>{err}</div>}
+
+      {/* No employees at all */}
+      {noEmps ? (
+        <div className="text-center py-8 rounded-2xl" style={{background:'var(--cream)',border:'2px dashed var(--cream-3)'}}>
+          <div className="text-3xl mb-2">👥</div>
+          <p className="text-sm font-bold mb-1" style={{color:'var(--text-1)'}}>Chưa có nhân viên trong hệ thống</p>
+          <p className="text-xs mb-4" style={{color:'var(--text-3)'}}>Hãy tạo nhân viên trước khi bàn giao thiết bị</p>
+          <button onClick={()=>{onClose();onGoCreateEmployee();}} className="btn-p px-6 py-2.5 rounded-xl text-sm text-white">＋ Tạo nhân viên ngay</button>
+        </div>
+      ) : (
+        <>
+          {/* Dept filter */}
+          <div>
+            <p className="flbl mb-1.5">Lọc theo phòng ban</p>
+            <select className="inp" value={selDept} onChange={e=>{setSelDept(e.target.value);setSelEmp(null);setSearchEmp('');setErr('');}}>
+              <option value="">Tất cả phòng ban ({activeEmps.length} người)</option>
+              {deptList.map(d=>{
+                const cnt=activeEmps.filter(e=>e.boPhan===d).length;
+                return <option key={d} value={d}>{d} ({cnt} người)</option>;
+              })}
+            </select>
+          </div>
+
+          {/* Search employee */}
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm" style={{color:'var(--text-3)'}}>🔍</span>
+            <input className="inp pl-9 text-sm" placeholder="Tìm tên nhân viên..." value={searchEmp} onChange={e=>{setSearchEmp(e.target.value);setSelEmp(null);setErr('');}}/>
+            {searchEmp&&<button onClick={()=>{setSearchEmp('');setSelEmp(null);}} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black" style={{color:'var(--text-3)'}}>✕</button>}
+          </div>
+
+          {/* Employee list */}
+          <div>
+            <p className="flbl mb-1.5">
+              {empList.length > 0 ? `${empList.length} nhân viên${searchEmp?' khớp tìm kiếm':''}` : 'Chọn nhân viên nhận thiết bị'}
+            </p>
+            {noneInDept ? (
+              <div className="text-center py-5 rounded-xl" style={{background:'var(--cream)',border:'1.5px dashed var(--cream-3)'}}>
+                <p className="text-xs font-semibold mb-3" style={{color:'var(--text-3)'}}>Phòng ban này chưa có nhân viên</p>
+                <button onClick={()=>{onClose();onGoCreateEmployee();}} className="btn-s px-4 py-2 rounded-xl text-xs">＋ Tạo nhân viên mới</button>
+              </div>
+            ) : (
+              <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
+                {empList.map(e=>{
+                  const isSel = selEmp?.id===e.id;
+                  return (
+                    <button key={e.id} onClick={()=>{setSelEmp(e);setErr('');}}
+                      className="w-full text-left px-3 py-3 rounded-xl flex items-center justify-between transition-all"
+                      style={isSel
+                        ?{background:'linear-gradient(135deg,var(--orange),var(--orange-d))',boxShadow:'0 4px 12px rgba(249,115,22,.3)'}
+                        :{background:'var(--cream)',border:'1.5px solid var(--cream-3)'}}>
+                      <div className="min-w-0">
+                        <div className="font-black text-sm truncate" style={{color:isSel?'#fff':'var(--text-1)'}}>{e.name}</div>
+                        <div className="text-xs font-medium mt-0.5" style={{color:isSel?'rgba(255,255,255,.7)':'var(--text-3)'}}>{[e.chucVu,e.boPhan].filter(Boolean).join(' · ')}</div>
+                      </div>
+                      {isSel&&<span className="text-white font-black text-base flex-shrink-0 ml-2">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Date & notes — only show after employee selected */}
+          {selEmp && (
+            <div className="space-y-3 pt-1">
+              <div className="rounded-xl px-3 py-2.5 flex items-center gap-2" style={{background:'#f0fdf4',border:'1.5px solid #a7f3d0'}}>
+                <span className="text-emerald-600 font-black">✓</span>
+                <div>
+                  <span className="text-sm font-black" style={{color:'#065f46'}}>{selEmp.name}</span>
+                  {selEmp.boPhan&&<span className="text-xs font-medium ml-2" style={{color:'#059669'}}>{selEmp.boPhan}</span>}
+                </div>
+              </div>
+              <Field label="Ngày bàn giao">
+                <input type="date" className="inp" value={date} onChange={e=>setDate(e.target.value)}/>
+              </Field>
+              <Field label="Ghi chú">
+                <textarea className="inp" rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Quyết định số, lý do bàn giao..."/>
+              </Field>
+            </div>
+          )}
+
+          {/* Link to create employee */}
+          <p className="text-center text-xs font-medium" style={{color:'var(--text-3)'}}>
+            Nhân viên chưa có?{' '}
+            <button onClick={()=>{onClose();onGoCreateEmployee();}} className="font-black" style={{color:'var(--orange)'}}>Tạo nhân viên mới →</button>
+          </p>
+        </>
+      )}
+
+      <div className="flex gap-3 pt-1">
+        <button onClick={onClose} className="btn-s flex-1 py-3 rounded-xl text-sm">Hủy</button>
+        {!noEmps&&<button onClick={submit} className="btn-p flex-1 py-3 rounded-xl text-sm text-white" style={!selEmp?{opacity:.45,pointerEvents:'none'}:{}}>✓ Xác nhận bàn giao</button>}
+      </div>
+    </div>
+  );
+}
+
+function ReturnModal({ asset, onReturn, onClose }) {
+  const [date,setDate]=useState(todayStr()); const [notes,setNotes]=useState('');
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl p-4" style={{background:'#fff7ed',border:'1.5px solid #fed7aa'}}>
+        <div className="font-black text-sm" style={{color:'var(--orange-d)'}}>{asset.itemId} — {asset.pcName||asset.tenThietBi}</div>
+        {asset.userName&&<div className="text-xs mt-0.5" style={{color:'var(--text-3)'}}>Đang giữ: {asset.userName}</div>}
+      </div>
+      <Field label="Ngày thu hồi"><input type="date" className="inp" value={date} onChange={e=>setDate(e.target.value)}/></Field>
+      <Field label="Lý do / Ghi chú"><textarea className="inp" rows={2} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Nghỉ việc, đổi máy, hỏng..."/></Field>
+      <div className="flex gap-3 pt-2">
+        <button onClick={onClose} className="btn-s flex-1 py-3 rounded-xl text-sm">Hủy</button>
+        <button onClick={()=>onReturn({date,notes})} className="btn-p flex-1 py-3 rounded-xl text-sm text-white">↩ Thu hồi</button>
+      </div>
+    </div>
+  );
+}
+
+function DetailModal({ asset, history }) {
+  const chain=history.filter(h=>h.assetId===asset.id).sort((a,b)=>a.date?.localeCompare(b.date));
+  const R=({l,v})=>v?<div><p className="flbl">{l}</p><p className="text-sm font-medium mt-0.5" style={{color:'var(--text-1)'}}>{v}</p></div>:null;
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl p-4" style={{background:'var(--cream)',border:'1px solid var(--cream-2)'}}>
+        <div className="grid grid-cols-2 gap-4">
+          <R l="ItemID" v={<span className="font-mono font-black" style={{color:'var(--orange)'}}>{asset.itemId}</span>}/>
+          <R l="Nhóm" v={TYPE_LABEL[asset.type]}/>
+          <R l="Tên thiết bị" v={asset.pcName||asset.tenThietBi}/>
+          <R l="Người sử dụng" v={asset.userName||'(chưa bàn giao)'}/>
+          {asset.description&&<div className="col-span-2"><R l="Cấu hình / Mô tả" v={asset.description}/></div>}
+          <R l="Bộ phận" v={asset.boPhan}/><R l="Loại" v={asset.loai}/>
+          {asset.thuongHieu&&<R l="Thương hiệu" v={asset.thuongHieu}/>}
+          {asset.modelSerial&&<R l="Model / Serial" v={asset.modelSerial}/>}
+          {toNum(asset.nguyenGia)>0&&<div className="col-span-2"><R l="Nguyên giá" v={<span className="font-black" style={{color:'var(--orange)'}}>{fmtVNDFull(asset.nguyenGia)}</span>}/></div>}
+          <R l="Công ty" v={asset.congTy}/>
+          {asset.trangThai&&<R l="Trạng thái" v={<StatusBadge status={asset.trangThai}/>}/>}
+          {asset.ngayMua&&<R l="Ngày mua" v={fmtD(asset.ngayMua)}/>}
+          {asset.baoHanh&&<R l="Bảo hành đến" v={fmtD(asset.baoHanh)}/>}
+          <R l="Ngày tạo" v={fmtDT(asset.createdAt)}/>
+          {asset.ghiChu&&<div className="col-span-2"><R l="Ghi chú" v={asset.ghiChu}/></div>}
+        </div>
+      </div>
+      {asset.image&&<img src={asset.image} alt="" className="w-full max-h-52 object-contain rounded-2xl" style={{background:'var(--cream)',border:'1px solid var(--cream-2)'}}/>}
+      {chain.length>0&&(
+        <div>
+          <p className="flbl mb-3">Chuỗi bàn giao</p>
+          <div className="flex flex-wrap gap-2 items-center">
+            {chain.map((h,i)=>(
+              <React.Fragment key={h.id}>
+                <div className={`text-xs px-3 py-1.5 rounded-xl font-bold ${h.action==='assign'?'badge-g':'badge-o'}`}>
+                  <div>{h.action==='assign'?(h.toUser||'—'):'↩ Thu hồi'}</div>
+                  <div className="font-medium opacity-60 mt-0.5">{fmtD(h.date)}</div>
+                </div>
+                {i<chain.length-1&&<span style={{color:'var(--cream-3)'}} className="font-bold">→</span>}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════ MOBILE CARD ══════════
+function AssetCard({ a, type, onView, onAssign, onReturn, onEdit, onDelete }) {
+  const warnW=d=>{if(!d)return false;const diff=(new Date(d)-new Date())/86400000;return diff>=0&&diff<=90;};
+  const expW=d=>d&&new Date(d)<new Date();
+  return (
+    <div className="card p-4 au">
+      <div className="flex items-start justify-between mb-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-mono text-xs font-black rounded-lg px-2 py-0.5" style={{background:'#fff7ed',color:'var(--orange)',border:'1.5px solid #fed7aa'}}>{a.itemId}</span>
+          {a.loai&&<span className="text-[10px] font-bold rounded-md px-1.5 py-0.5" style={{background:'var(--cream)',color:'var(--text-3)'}}>{a.loai}</span>}
+        </div>
+        {type==='pc'&&<StatusBadge status={a.trangThai}/>}
+      </div>
+      <p className="font-black text-sm" style={{color:'var(--text-1)'}}>{a.pcName||a.tenThietBi}</p>
+      {a.description&&<p className="text-xs mt-0.5 line-clamp-1 font-medium" style={{color:'var(--text-3)'}}>{a.description}</p>}
+      <div className="flex flex-wrap gap-1.5 mt-2.5">
+        {a.userName?<span className="text-xs font-bold px-2 py-0.5 rounded-full badge-g">👤 {a.userName}</span>:<span className="text-xs italic font-medium" style={{color:'var(--text-3)'}}>Chưa bàn giao</span>}
+        {a.boPhan&&<span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{background:'var(--cream)',color:'var(--text-2)'}}>{a.boPhan}</span>}
+        {type==='pc'&&a.baoHanh&&<span className={`text-xs font-bold px-2 py-0.5 rounded-full ${expW(a.baoHanh)?'badge-r':warnW(a.baoHanh)?'badge-o':''}`} style={!expW(a.baoHanh)&&!warnW(a.baoHanh)?{background:'var(--cream)',color:'var(--text-3)'}:{}}>{fmtD(a.baoHanh)}</span>}
+      </div>
+      <div className="flex gap-1.5 mt-3 flex-wrap">
+        <button onClick={()=>onView(a)} className="act act-gray flex-1 justify-center py-1.5 text-xs">Chi tiết</button>
+        <button onClick={()=>onAssign(a)} className="act act-green flex-1 justify-center py-1.5 text-xs">Bàn giao</button>
+        {a.userName&&<button onClick={()=>onReturn(a)} className="act act-orange flex-1 justify-center py-1.5 text-xs">Thu hồi</button>}
+        <button onClick={()=>onEdit(a)} className="act act-blue flex-1 justify-center py-1.5 text-xs">Sửa</button>
+        <button onClick={()=>onDelete(a.id)} className="act act-red px-3 py-1.5 text-xs">Xóa</button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════ PAGINATION ══════════
+function Pagination({ page, total, pageSize, onChange }) {
+  const totalPages = Math.ceil(total/pageSize);
+  if(totalPages<=1) return null;
+  const from=page*pageSize+1, to=Math.min((page+1)*pageSize,total);
+  const pages=[];
+  for(let i=0;i<totalPages;i++){if(i===0||i===totalPages-1||Math.abs(i-page)<=1)pages.push(i);else if(pages[pages.length-1]!=='...')pages.push('...');}
+  return (
+    <div className="flex items-center justify-between mt-4">
+      <span className="text-xs font-semibold" style={{color:'var(--text-3)'}}>{from}–{to} / {total}</span>
+      <div className="flex gap-1">
+        <button disabled={page===0} onClick={()=>onChange(page-1)} style={{background:'var(--cream)',border:'1.5px solid var(--cream-3)',color:'var(--text-2)'}} className="w-8 h-8 rounded-xl text-sm disabled:opacity-30 flex items-center justify-center font-bold">‹</button>
+        {pages.map((p,i)=>p==='...'?<span key={'e'+i} style={{color:'var(--text-3)'}} className="w-8 text-center text-xs flex items-center justify-center">…</span>
+          :<button key={p} onClick={()=>onChange(p)} className={`w-8 h-8 rounded-xl text-xs font-black ${p===page?'btn-p text-white':''}`} style={p!==page?{background:'var(--cream)',border:'1.5px solid var(--cream-3)',color:'var(--text-2)'}:{}}>{p+1}</button>)}
+        <button disabled={page>=totalPages-1} onClick={()=>onChange(page+1)} style={{background:'var(--cream)',border:'1.5px solid var(--cream-3)',color:'var(--text-2)'}} className="w-8 h-8 rounded-xl text-sm disabled:opacity-30 flex items-center justify-center font-bold">›</button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════ PAGE HEADER ══════════
+function PageHeader({ icon, title, count, shown, countLabel='bản ghi', right }) {
+  return (
+    <div className="flex items-center justify-between mb-6 au">
+      <div>
+        <div className="flex items-center gap-2">
+          <span className="text-2xl">{icon}</span>
+          <h1 className="text-2xl font-black" style={{color:'var(--text-1)'}}>{title}</h1>
+        </div>
+        <div className="flex items-center gap-2 mt-1">
+          <div style={{width:28,height:3,background:'linear-gradient(90deg,var(--orange),var(--orange-dd))',borderRadius:4}}></div>
+          <p className="text-xs font-semibold" style={{color:'var(--text-3)'}}>{count} {countLabel} · <span style={{color:'var(--orange)'}}>{shown}</span> hiển thị</p>
+        </div>
+      </div>
+      <div className="flex gap-2">{right}</div>
+    </div>
+  );
+}
+
+// ══════════ ASSET PAGE ══════════
+function AssetPage({ type, assets, allAssets, history, employees, onAdd, onEdit, onDelete, onAssign, onReturn, onExport, onGoCreateEmployee }) {
+  const [search,setSearch]=useState(''); const [fDept,setFDept]=useState(''); const [fStatus,setFStatus]=useState(''); const [fLoai,setFLoai]=useState('');
+  const [showForm,setShowForm]=useState(false); const [editA,setEditA]=useState(null);
+  const [assignA,setAssignA]=useState(null); const [returnA,setReturnA]=useState(null);
+  const [viewA,setViewA]=useState(null); const [delId,setDelId]=useState(null);
+  const [curPage,setCurPage]=useState(0);
+  const reset=v=>{setCurPage(0);return v;};
+  const meta={pc:{label:'Máy tính / Laptop',icon:'💻'},pr:{label:'Máy in / Photo',icon:'🖨️'},sv:{label:'Server & Thiết bị',icon:'🖥️'}}[type];
+  const filtered=assets.filter(a=>{
+    if(fDept&&a.boPhan!==fDept)return false;
+    if(fStatus&&a.trangThai!==fStatus)return false;
+    if(fLoai&&a.loai!==fLoai)return false;
+    const q=search.trim().toLowerCase();
+    return !q||[a.itemId,a.userName,a.pcName,a.tenThietBi,a.boPhan,a.loai,a.congTy].some(v=>v?.toLowerCase().includes(q));
+  });
+  const totalPagesA=Math.ceil(filtered.length/PAGE_SIZE);
+  const safePageA=Math.min(curPage,Math.max(0,totalPagesA-1));
+  const pagedA=filtered.slice(safePageA*PAGE_SIZE,(safePageA+1)*PAGE_SIZE);
+  const depts=[...new Set(assets.map(a=>a.boPhan).filter(Boolean))].sort();
+  const loais=[...new Set(assets.map(a=>a.loai).filter(Boolean))].sort();
+  const warnW=d=>{if(!d)return false;const diff=(new Date(d)-new Date())/86400000;return diff>=0&&diff<=90;};
+  const expW=d=>d&&new Date(d)<new Date();
+  const closeForm=()=>{setShowForm(false);setEditA(null);};
+
+  return (
+    <div>
+      <PageHeader icon={meta.icon} title={meta.label} count={assets.length} shown={filtered.length} right={
+        <>
+          <button onClick={onExport} className="btn-s hidden md:flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm">📊 Excel</button>
+          <button onClick={()=>{setEditA(null);setShowForm(true);}} className="btn-p px-5 py-2.5 rounded-xl text-sm text-white">＋ Thêm</button>
+        </>
+      }/>
+
+      {/* Filters */}
+      <div className="space-y-2 mb-5 au au1">
+        <div className="relative">
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm" style={{color:'var(--text-3)'}}>🔍</span>
+          <input className="inp pl-10" placeholder="Tìm tên người, tên máy, mã IT..." value={search} onChange={e=>{setSearch(reset(e.target.value));}}/>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          <select className="inp flex-1" style={{minWidth:130}} value={fDept} onChange={e=>{setFDept(reset(e.target.value));}}>
+            <option value="">Tất cả bộ phận</option>
+            {depts.map(d=><option key={d} value={d}>{d}</option>)}
+          </select>
+          {type==='pc'&&<select className="inp flex-1" style={{minWidth:130}} value={fStatus} onChange={e=>{setFStatus(reset(e.target.value));}}>
+            <option value="">Tất cả trạng thái</option>
+            {PC_STATUS.map(s=><option key={s} value={s}>{s}</option>)}
+          </select>}
+            <select className="inp flex-1" style={{minWidth:130}} value={fLoai} onChange={e=>{setFLoai(reset(e.target.value));}}>
+            <option value="">Tất cả loại</option>
+            {loais.map(l=><option key={l} value={l}>{l}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {/* Mobile */}
+      <div className="md:hidden space-y-3">
+        {pagedA.length===0&&filtered.length===0?<div className="card text-center py-14" style={{color:'var(--text-3)'}}>Không tìm thấy thiết bị nào</div>
+          :pagedA.map((a,i)=><AssetCard key={a.id+'-'+i} a={a} type={type} onView={setViewA} onAssign={setAssignA} onReturn={setReturnA} onEdit={x=>{setEditA(x);setShowForm(true);}} onDelete={setDelId}/>)}
+        <Pagination page={safePageA} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/>
+        <button onClick={onExport} className="w-full py-3 btn-s rounded-xl text-sm">📊 Xuất Excel</button>
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden md:block card overflow-hidden au au2">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="tbl-h">
+              <tr>
+                <th className="th">Thiết bị</th>
+                <th className="th">Người dùng</th>
+                <th className="th">Thương hiệu / Model</th>
+                {(type==='pc'||type==='sv')&&<th className="th">Cấu hình</th>}
+                <th className="th">Trạng thái</th>
+                <th className="th text-right">Nguyên giá</th>
+                <th className="th text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody key={search+'|'+fDept+'|'+fStatus+'|'+fLoai+'|'+safePageA}>
+              {filtered.length===0
+                ?<tr><td colSpan="7" style={{color:'var(--text-3)'}} className="text-center py-20 td font-medium">Không tìm thấy thiết bị nào</td></tr>
+                :pagedA.map((a,i)=>(
+                  <tr key={a.id+'-'+i} className="tbl-row">
+                    {/* Col 1: ItemID + tên + loại + công ty */}
+                    <td className="td" style={{minWidth:180}}>
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <span className="font-mono font-black text-xs rounded-lg px-2 py-0.5 flex-shrink-0" style={{background:'#fff7ed',color:'var(--orange)',border:'1.5px solid #fed7aa'}}>{a.itemId}</span>
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0" style={{background:'var(--cream)',color:'var(--text-3)'}}>{a.loai}</span>
+                      </div>
+                      <div className="font-black text-sm leading-snug" style={{color:'var(--text-1)'}}>{a.pcName||a.tenThietBi}</div>
+                      <div className="text-[10px] font-medium mt-1" style={{color:'var(--text-3)'}}>{a.congTy||''}{a.congTy&&a.createdAt?' · ':''}{fmtDT(a.createdAt)?.slice(0,10)}</div>
+                    </td>
+                    {/* Col 2: Người dùng + bộ phận */}
+                    <td className="td" style={{minWidth:140}}>
+                      {a.userName
+                        ?<><div className="text-sm font-bold" style={{color:'var(--text-1)'}}>👤 {a.userName}</div>
+                          {a.boPhan&&<div className="text-xs font-medium mt-0.5" style={{color:'var(--text-3)'}}>{a.boPhan}</div>}</>
+                        :<><div className="text-xs italic" style={{color:'var(--text-3)'}}>Chưa bàn giao</div>
+                          {a.boPhan&&<div className="text-xs font-medium mt-0.5" style={{color:'var(--text-3)'}}>{a.boPhan}</div>}</>}
+                    </td>
+                    {/* Col 3: Thương hiệu + model/serial */}
+                    <td className="td" style={{minWidth:140}}>
+                      {a.thuongHieu
+                        ?<div className="text-sm font-bold" style={{color:'var(--text-2)'}}>{a.thuongHieu}</div>
+                        :null}
+                      {a.modelSerial
+                        ?<div className="text-xs font-mono mt-0.5" style={{color:'var(--text-3)'}}>{a.modelSerial}</div>
+                        :null}
+                      {!a.thuongHieu&&!a.modelSerial&&<span className="text-xs" style={{color:'var(--text-3)'}}>—</span>}
+                    </td>
+                    {/* Col 4: Cấu hình (pc/sv only) */}
+                    {(type==='pc'||type==='sv')&&<td className="td" style={{minWidth:140,maxWidth:200}}>
+                      <div className="text-xs leading-snug line-clamp-2" style={{color:'var(--text-2)'}}>{a.description||<span style={{color:'var(--text-3)'}}>—</span>}</div>
+                    </td>}
+                    {/* Col 5: Trạng thái + bảo hành */}
+                    <td className="td" style={{minWidth:120}}>
+                      {type==='pc'&&a.trangThai&&<div className="mb-1"><StatusBadge status={a.trangThai}/></div>}
+                      {type==='pc'&&a.baoHanh
+                        ?<div className={`text-xs font-semibold ${expW(a.baoHanh)?'text-red-500':warnW(a.baoHanh)?'text-amber-500':''}`} style={!expW(a.baoHanh)&&!warnW(a.baoHanh)?{color:'var(--text-3)'}:{}}>
+                          {expW(a.baoHanh)?'⚠ ':warnW(a.baoHanh)?'🔔 ':'🛡 '}{fmtD(a.baoHanh)}
+                        </div>
+                        :type==='pc'?<span className="text-xs" style={{color:'var(--text-3)'}}>Chưa có BH</span>:null}
+                      {type!=='pc'&&<span className="text-xs" style={{color:'var(--text-3)'}}>—</span>}
+                    </td>
+                    {/* Col 6: Nguyên giá */}
+                    <td className="td text-right" style={{minWidth:100}}>
+                      {toNum(a.nguyenGia)>0
+                        ?<span className="text-sm font-black" style={{color:'var(--orange)'}}>{fmtVND(a.nguyenGia)}</span>
+                        :<span className="text-xs" style={{color:'var(--text-3)'}}>—</span>}
+                    </td>
+                    {/* Col 7: Thao tác */}
+                    <td className="td" style={{minWidth:160}}>
+                      <div className="flex items-center justify-end gap-1 flex-wrap">
+                        <button onClick={()=>setViewA(a)} className="act act-gray">Chi tiết</button>
+                        <button onClick={()=>setAssignA(a)} className="act act-green">Bàn giao</button>
+                        {a.userName&&<button onClick={()=>setReturnA(a)} className="act act-orange">Thu hồi</button>}
+                        <button onClick={()=>{setEditA(a);setShowForm(true);}} className="act act-blue">Sửa</button>
+                        <button onClick={()=>setDelId(a.id)} className="act act-red">Xóa</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-5 py-3" style={{borderTop:'1px solid var(--cream-2)'}}><Pagination page={safePageA} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/></div>
+      </div>
+
+      {showForm&&<Modal title={editA?'Chỉnh sửa thiết bị':'Thêm thiết bị mới'} onClose={closeForm} size="lg"><AssetForm type={type} asset={editA} allAssets={allAssets} onSave={d=>{editA?onEdit(d):onAdd(d);closeForm();}} onClose={closeForm}/></Modal>}
+      {assignA&&<Modal title="Bàn giao thiết bị" onClose={()=>setAssignA(null)} size="md"><AssignModal asset={assignA} employees={employees||[]} onAssign={d=>{onAssign(assignA.id,d);setAssignA(null);}} onClose={()=>setAssignA(null)} onGoCreateEmployee={onGoCreateEmployee}/></Modal>}
+      {returnA&&<Modal title="Thu hồi thiết bị" onClose={()=>setReturnA(null)}><ReturnModal asset={returnA} onReturn={d=>{onReturn(returnA.id,d);setReturnA(null);}} onClose={()=>setReturnA(null)}/></Modal>}
+      {viewA&&<Modal title={`Chi tiết — ${viewA.itemId}`} onClose={()=>setViewA(null)} size="lg"><DetailModal asset={viewA} history={history}/></Modal>}
+      {delId&&<ConfirmDlg message="Xóa thiết bị này? Không thể hoàn tác." danger onConfirm={()=>{onDelete(delId);setDelId(null);}} onCancel={()=>setDelId(null)}/>}
+    </div>
+  );
+}
+
+// ══════════ SUMMARY PAGE ══════════
+function SummaryPage({ assets, onExport }) {
+  const [search,setSearch]=useState(''); const [fType,setFType]=useState(''); const [fDept,setFDept]=useState(''); const [fCo,setFCo]=useState(''); const [fLoai,setFLoai]=useState('');
+  const [curPage,setCurPage]=useState(0);
+  const reset=v=>{setCurPage(0);return v;};
+  const filtered=assets.filter(a=>{
+    if(fType&&a.type!==fType)return false;
+    if(fDept&&a.boPhan!==fDept)return false;
+    if(fCo&&a.congTy!==fCo)return false;
+    if(fLoai&&a.loai!==fLoai)return false;
+    const q=search.toLowerCase();
+    return !q||[a.itemId,a.userName,a.pcName,a.tenThietBi,a.boPhan,a.congTy,a.loai].some(v=>v?.toLowerCase().includes(q));
+  });
+  const depts=[...new Set(assets.map(a=>a.boPhan).filter(Boolean))].sort();
+  const cos=[...new Set(assets.map(a=>a.congTy).filter(Boolean))].sort();
+  const loais=[...new Set(assets.filter(a=>!fType||a.type===fType).map(a=>a.loai).filter(Boolean))].sort();
+  const sum={pc:assets.filter(a=>a.type==='pc').length,pr:assets.filter(a=>a.type==='pr').length,sv:assets.filter(a=>a.type==='sv').length};
+  const totalPagesS=Math.ceil(filtered.length/PAGE_SIZE);
+  const safePageS=Math.min(curPage,Math.max(0,totalPagesS-1));
+  const pagedS=filtered.slice(safePageS*PAGE_SIZE,(safePageS+1)*PAGE_SIZE);
+  const typeCards=[{t:'pc',icon:'💻',label:'Máy tính',cls:'sc-pc'},{t:'pr',icon:'🖨️',label:'Máy in',cls:'sc-pr'},{t:'sv',icon:'🖥️',label:'Server',cls:'sc-sv'}];
+  return (
+    <div>
+      <PageHeader icon="📋" title="Tổng hợp" count={assets.length} shown={filtered.length} right={
+        <button onClick={onExport} className="btn-p px-5 py-2.5 rounded-xl text-sm text-white">📊 Excel</button>
+      }/>
+      <div className="grid grid-cols-3 gap-3 mb-5 au au1">
+        {typeCards.map(x=>(
+          <button key={x.t} onClick={()=>{setFType(p=>reset(p===x.t?'':x.t));}} className={`sc ${x.cls} text-left transition-all`} style={fType&&fType!==x.t?{opacity:.5}:{}}>
+            <div className="sc-num">{sum[x.t]}</div>
+            <div className="sc-label">{x.icon} {x.label}</div>
+          </button>
+        ))}
+      </div>
+      <div className="space-y-2 mb-5 au au2">
+        <div className="relative"><span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm" style={{color:'var(--text-3)'}}>🔍</span><input className="inp pl-10" placeholder="Tìm kiếm..." value={search} onChange={e=>{setSearch(reset(e.target.value));}}/></div>
+        <div className="flex gap-2 flex-wrap">
+          <select className="inp flex-1" style={{minWidth:120}} value={fLoai} onChange={e=>{setFLoai(reset(e.target.value));}}><option value="">Tất cả loại</option>{loais.map(l=><option key={l} value={l}>{l}</option>)}</select>
+          <select className="inp flex-1" style={{minWidth:120}} value={fDept} onChange={e=>{setFDept(reset(e.target.value));}}><option value="">Tất cả bộ phận</option>{depts.map(d=><option key={d} value={d}>{d}</option>)}</select>
+          <select className="inp flex-1" style={{minWidth:120}} value={fCo} onChange={e=>{setFCo(reset(e.target.value));}}><option value="">Tất cả công ty</option>{cos.map(c=><option key={c} value={c}>{c}</option>)}</select>
+        </div>
+      </div>
+      <div className="md:hidden space-y-3">
+        {pagedS.length===0&&filtered.length===0?<div className="card text-center py-14" style={{color:'var(--text-3)'}}>Không có dữ liệu</div>
+          :pagedS.map((a,i)=>(
+            <div key={a.id+'-'+i} className="card p-4">
+              <div className="flex items-start justify-between mb-2">
+                <span className="font-mono text-xs font-black rounded-lg px-2 py-0.5" style={{background:'#fff7ed',color:'var(--orange)',border:'1.5px solid #fed7aa'}}>{a.itemId}</span>
+                <span className="text-[10px] font-bold rounded-md px-2 py-0.5" style={{background:'var(--cream)',color:'var(--text-3)'}}>{TYPE_LABEL[a.type]}</span>
+              </div>
+              <p className="font-black text-sm" style={{color:'var(--text-1)'}}>{a.pcName||a.tenThietBi}</p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {a.userName&&<span className="text-xs font-bold px-2 py-0.5 rounded-full badge-g">👤 {a.userName}</span>}
+                {a.boPhan&&<span className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{background:'var(--cream)',color:'var(--text-2)'}}>{a.boPhan}</span>}
+                {a.trangThai&&<StatusBadge status={a.trangThai}/>}
+              </div>
+            </div>
+          ))}
+        <Pagination page={safePageS} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/>
+      </div>
+      <div className="hidden md:block card overflow-hidden au au3">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="tbl-h">
+              <tr><th className="th">ItemID</th><th className="th">Nhóm</th><th className="th">Tên thiết bị</th><th className="th">Người dùng</th><th className="th">Bộ phận</th><th className="th">Loại</th><th className="th">Thương hiệu</th><th className="th">Model/Serial</th><th className="th">Công ty</th><th className="th">Trạng thái</th><th className="th text-right">Nguyên giá</th><th className="th">Ghi chú</th></tr>
+            </thead>
+            <tbody key={search+'|'+fType+'|'+fDept+'|'+fCo+'|'+fLoai+'|'+safePageS}>
+              {filtered.length===0?<tr><td colSpan="12" className="text-center py-20 td font-medium" style={{color:'var(--text-3)'}}>Không có dữ liệu</td></tr>
+                :pagedS.map((a,i)=>(
+                  <tr key={a.id+'-'+i} className="tbl-row">
+                    <td className="td"><span className="font-mono font-black text-xs rounded-lg px-2 py-1" style={{background:'#fff7ed',color:'var(--orange)',border:'1.5px solid #fed7aa'}}>{a.itemId}</span></td>
+                    <td className="td"><span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{background:'var(--cream)',color:'var(--text-2)'}}>{TYPE_LABEL[a.type]}</span></td>
+                    <td className="td font-black text-sm" style={{color:'var(--text-1)'}}>{a.pcName||a.tenThietBi}</td>
+                    <td className="td text-sm font-medium" style={{color:'var(--text-2)'}}>{a.userName||'—'}</td>
+                    <td className="td text-xs font-semibold" style={{color:'var(--text-2)'}}>{a.boPhan||'—'}</td>
+                    <td className="td text-xs font-semibold" style={{color:'var(--text-3)'}}>{a.loai}</td>
+                    <td className="td text-xs font-semibold" style={{color:'var(--text-2)'}}>{a.thuongHieu||'—'}</td>
+                    <td className="td text-xs font-medium" style={{color:'var(--text-3)'}}>{a.modelSerial||'—'}</td>
+                    <td className="td text-xs font-semibold" style={{color:'var(--text-3)'}}>{a.congTy||'—'}</td>
+                    <td className="td">{a.trangThai?<StatusBadge status={a.trangThai}/>:<span style={{color:'var(--text-3)'}}>—</span>}</td>
+                    <td className="td text-right">{toNum(a.nguyenGia)>0?<span className="text-xs font-black" style={{color:'var(--orange)'}}>{fmtVND(a.nguyenGia)}</span>:<span className="text-xs" style={{color:'var(--text-3)'}}>—</span>}</td>
+                    <td className="td text-xs max-w-[140px] truncate font-medium" style={{color:'var(--text-3)'}}>{a.ghiChu||'—'}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-5 py-3" style={{borderTop:'1px solid var(--cream-2)'}}><Pagination page={safePageS} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/></div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════ HISTORY PAGE ══════════
+function HistoryPage({ history, onExport }) {
+  const [search,setSearch]=useState(''); const [fAction,setFAction]=useState('');
+  const [curPage,setCurPage]=useState(0);
+  const filtered=history.filter(h=>{
+    if(fAction&&h.action!==fAction)return false;
+    const q=search.toLowerCase();
+    return !q||[h.itemId,h.assetName,h.toUser,h.fromUser,h.toDept,h.fromDept].some(v=>v?.toLowerCase().includes(q));
+  }).sort((a,b)=>b.date?.localeCompare(a.date)||0);
+  const chainMap={};
+  history.forEach(h=>{if(!chainMap[h.assetId])chainMap[h.assetId]=[];chainMap[h.assetId].push(h);});
+  const totalPages=Math.ceil(filtered.length/PAGE_SIZE);
+  const safePage=Math.min(curPage,Math.max(0,totalPages-1));
+  const paged=filtered.slice(safePage*PAGE_SIZE,(safePage+1)*PAGE_SIZE);
+  const reset=v=>{setCurPage(0);return v;};
+
+  return (
+    <div>
+      <PageHeader icon="📜" title="Lịch sử bàn giao" count={history.length} shown={`trang ${safePage+1}/${Math.max(1,totalPages)}`} right={
+        <button onClick={onExport} className="btn-p px-5 py-2.5 rounded-xl text-sm text-white">📊 Excel</button>
+      }/>
+      <div className="flex gap-2 mb-5 au au1">
+        <div className="flex-1 relative"><span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm" style={{color:'var(--text-3)'}}>🔍</span><input className="inp pl-10" placeholder="Tìm ItemID, tên người..." value={search} onChange={e=>{setSearch(reset(e.target.value));}}/></div>
+        <select className="inp" style={{width:'auto'}} value={fAction} onChange={e=>{setFAction(reset(e.target.value));}}>
+          <option value="">Tất cả</option><option value="assign">Bàn giao</option><option value="return">Thu hồi</option>
+        </select>
+      </div>
+      <div className="md:hidden space-y-3">
+        {paged.length===0?<div className="card text-center py-14" style={{color:'var(--text-3)'}}>Không có dữ liệu</div>
+          :paged.map((h,i)=>{
+            const chain=(chainMap[h.assetId]||[]).filter(c=>c.action==='assign').sort((a,b)=>a.date?.localeCompare(b.date)||0);
+            return(
+              <div key={h.id+'-'+i} className="card p-4 au">
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`badge ${h.action==='assign'?'badge-g':'badge-o'}`}>{h.action==='assign'?'Bàn giao':'Thu hồi'}</span>
+                  <span className="text-xs font-bold" style={{color:'var(--text-3)'}}>{fmtD(h.date)}</span>
+                </div>
+                <div className="font-mono font-black text-sm" style={{color:'var(--orange)'}}>{h.itemId}</div>
+                <div className="text-xs font-semibold mt-0.5" style={{color:'var(--text-3)'}}>{h.assetName}</div>
+                <div className="flex items-center gap-1.5 mt-2 text-xs">
+                  <span style={{color:'var(--text-3)'}} className="font-medium">{h.fromUser||'Kho'}</span>
+                  <span style={{color:'var(--cream-3)'}} className="font-black">→</span>
+                  <span className="font-black" style={{color:'var(--text-1)'}}>{h.toUser||'Kho'}</span>
+                  {h.toDept&&<span style={{color:'var(--text-3)'}} className="font-medium">· {h.toDept}</span>}
+                </div>
+                {chain.length>1&&<div className="flex items-center gap-1 mt-2 flex-wrap">
+                  {chain.map((c,ci)=>(
+                    <React.Fragment key={c.id}>
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded font-black ${c.id===h.id?'btn-p text-white':''}`} style={c.id!==h.id?{background:'var(--cream)',color:'var(--text-3)'}:{}}>{c.toUser}</span>
+                      {ci<chain.length-1&&<span style={{color:'var(--cream-3)'}} className="text-[10px]">→</span>}
+                    </React.Fragment>
+                  ))}
+                </div>}
+              </div>
+            );
+          })}
+        <Pagination page={safePage} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/>
+      </div>
+      <div className="hidden md:block card overflow-hidden au au2">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="tbl-h">
+              <tr><th className="th">Ngày</th><th className="th">Loại</th><th className="th">Thiết bị</th><th className="th">Từ</th><th className="th">Đến</th><th className="th">Ghi chú</th><th className="th">Chuỗi bàn giao</th></tr>
+            </thead>
+            <tbody>
+              {paged.length===0?<tr><td colSpan="7" className="text-center py-20 td font-medium" style={{color:'var(--text-3)'}}>Không có dữ liệu</td></tr>
+                :paged.map(h=>{
+                  const chain=(chainMap[h.assetId]||[]).filter(c=>c.action==='assign').sort((a,b)=>a.date?.localeCompare(b.date)||0);
+                  return(
+                    <tr key={h.id} className="tbl-row">
+                      <td className="td text-xs font-bold whitespace-nowrap" style={{color:'var(--text-2)'}}>{fmtD(h.date)}</td>
+                      <td className="td"><span className={`badge ${h.action==='assign'?'badge-g':'badge-o'}`}>{h.action==='assign'?'Bàn giao':'Thu hồi'}</span></td>
+                      <td className="td">
+                        <div className="font-mono font-black text-xs" style={{color:'var(--orange)'}}>{h.itemId}</div>
+                        <div className="text-xs font-semibold mt-0.5" style={{color:'var(--text-3)'}}>{h.assetName}</div>
+                      </td>
+                      <td className="td text-xs font-semibold" style={{color:'var(--text-2)'}}>{h.fromUser?<><div>{h.fromUser}</div><div style={{color:'var(--text-3)'}} className="font-medium">{h.fromDept}</div></>:<span className="italic font-medium" style={{color:'var(--text-3)'}}>Kho</span>}</td>
+                      <td className="td text-xs font-black" style={{color:'var(--text-1)'}}>{h.toUser?<><div>{h.toUser}</div><div style={{color:'var(--text-3)'}} className="font-medium">{h.toDept}</div></>:<span className="italic font-normal" style={{color:'var(--text-3)'}}>Thu về kho</span>}</td>
+                      <td className="td text-xs font-medium" style={{color:'var(--text-3)'}}>{h.notes||'—'}</td>
+                      <td className="td"><div className="flex items-center gap-1 flex-wrap max-w-[200px]">
+                        {chain.map((c,i)=>(
+                          <React.Fragment key={c.id}>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-black ${c.id===h.id?'btn-p text-white':''}`} style={c.id!==h.id?{background:'var(--cream)',color:'var(--text-3)'}:{}}>{c.toUser}</span>
+                            {i<chain.length-1&&<span style={{color:'var(--cream-3)'}} className="text-[10px]">→</span>}
+                          </React.Fragment>
+                        ))}
+                      </div></td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-5 py-3" style={{borderTop:'1px solid var(--cream-2)'}}><Pagination page={safePage} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/></div>
+      </div>
+    </div>
+  );
+}
+
+// ══════════ EMPLOYEE FORM ══════════
+function EmployeeForm({ employee, employees=[], onSave, onClose }) {
+  const blank={id:null,name:'',email:'',boPhan:'',chucVu:'',trangThai:'Đang làm',ngayVao:todayStr(),ngayNghi:'',ghiChu:'',createdAt:nowISO()};
+  const [f,setF]=useState(employee?{...blank,...employee}:blank);
+  const [err,setErr]=useState('');
+  const set=(k,v)=>setF(p=>({...p,[k]:v}));
+  const submit=()=>{
+    if(!f.name.trim()) return setErr('Vui lòng nhập họ và tên');
+    if(!f.boPhan) return setErr('Vui lòng chọn phòng ban');
+    const nameNorm=f.name.trim().toLowerCase();
+    const dup=employees.some(e=>e.name&&e.name.trim().toLowerCase()===nameNorm&&e.id!==f.id);
+    if(dup) return setErr(`Tên "${f.name.trim()}" đã tồn tại trong hệ thống. Vui lòng kiểm tra lại.`);
+    setErr(''); onSave({...f,id:f.id||genId()});
+  };
+  return (
+    <div className="space-y-4">
+      {err&&<div className="text-sm p-3 rounded-xl font-semibold" style={{background:'#fef2f2',color:'#991b1b',border:'1.5px solid #fecaca'}}>{err}</div>}
+      <Field label="Họ và tên" req><input className="inp" value={f.name} onChange={e=>set('name',e.target.value)} placeholder="Nguyễn Văn A"/></Field>
+      <Field label="Email công ty"><input type="email" className="inp" value={f.email} onChange={e=>set('email',e.target.value)} placeholder="nva@company.com"/></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Phòng ban" req><SelectOrInput options={DEPARTMENTS} value={f.boPhan} onChange={v=>set('boPhan',v)} placeholder="-- Chọn --"/></Field>
+        <Field label="Chức vụ"><SelectOrInput options={POSITIONS} value={f.chucVu} onChange={v=>set('chucVu',v)} placeholder="-- Chọn --"/></Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Ngày vào làm"><input type="date" className="inp" value={f.ngayVao} onChange={e=>set('ngayVao',e.target.value)}/></Field>
+        <Field label="Trạng thái"><SelectOrInput options={EMP_STATUS} value={f.trangThai} onChange={v=>set('trangThai',v)}/></Field>
+      </div>
+      {f.trangThai==='Đã nghỉ'&&<Field label="Ngày nghỉ"><input type="date" className="inp" value={f.ngayNghi} onChange={e=>set('ngayNghi',e.target.value)}/></Field>}
+      <Field label="Ghi chú"><textarea className="inp" rows={2} value={f.ghiChu} onChange={e=>set('ghiChu',e.target.value)}/></Field>
+      <div className="flex gap-3 pt-2">
+        <button onClick={onClose} className="btn-s flex-1 py-3 rounded-xl text-sm">Hủy</button>
+        <button onClick={submit} className="btn-p flex-1 py-3 rounded-xl text-sm text-white">{employee?'Lưu thay đổi':'Thêm nhân viên'}</button>
+      </div>
+    </div>
+  );
+}
+
+// ══════════ EMPLOYEE DETAIL MODAL ══════════
+function EmployeeDetailModal({ emp, assets, history }) {
+  const nameKey = emp.name.toLowerCase().trim();
+  const currentAssets = assets.filter(a=>a.userName&&a.userName.toLowerCase().trim()===nameKey);
+  const empHistory = [...history].filter(h=>(h.toUser&&h.toUser.toLowerCase().trim()===nameKey)||(h.fromUser&&h.fromUser.toLowerCase().trim()===nameKey)).sort((a,b)=>b.date?.localeCompare(a.date)||0);
+  const resigned = emp.trangThai==='Đã nghỉ';
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="rounded-2xl p-4" style={{background:resigned?'var(--cream)':'#f0fdf4',border:`1.5px solid ${resigned?'var(--cream-3)':'#a7f3d0'}`}}>
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="font-black text-lg" style={{color:'var(--text-1)'}}>{emp.name}</div>
+            <div className="text-sm font-semibold mt-0.5" style={{color:'var(--text-2)'}}>{[emp.chucVu,emp.boPhan].filter(Boolean).join(' · ')}</div>
+            {emp.email&&<div className="text-xs mt-1 font-semibold" style={{color:'var(--orange)'}}>{emp.email}</div>}
+          </div>
+          <span className={`badge ${resigned?'':'badge-g'}`} style={resigned?{background:'#f1f5f9',color:'#64748b',border:'1.5px solid #cbd5e1'}:{}}>{emp.trangThai}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-3 mt-4">
+          {emp.ngayVao&&<div><p className="flbl">Vào làm</p><p className="text-xs font-black" style={{color:'var(--text-1)'}}>{fmtD(emp.ngayVao)}</p></div>}
+          {emp.ngayNghi&&<div><p className="flbl">Ngày nghỉ</p><p className="text-xs font-black text-red-600">{fmtD(emp.ngayNghi)}</p></div>}
+          <div><p className="flbl">Thiết bị đang dùng</p><p className="text-xs font-black" style={{color:'var(--orange)'}}>{currentAssets.length} thiết bị</p></div>
+        </div>
+        {emp.ghiChu&&<p className="text-xs mt-3 font-medium p-2 rounded-xl" style={{background:'rgba(0,0,0,.04)',color:'var(--text-2)'}}>{emp.ghiChu}</p>}
+      </div>
+
+      {/* Current assets */}
+      <div>
+        <p className="flbl mb-2">Thiết bị đang sử dụng ({currentAssets.length})</p>
+        {currentAssets.length===0
+          ?<p className="text-xs italic py-3 text-center" style={{color:'var(--text-3)'}}>Không có thiết bị nào</p>
+          :<div className="space-y-1.5">
+            {currentAssets.map(a=>(
+              <div key={a.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl" style={{background:'var(--cream)',border:'1px solid var(--cream-2)'}}>
+                <span className="font-mono text-xs font-black" style={{color:'var(--orange)'}}>{a.itemId}</span>
+                <span className="text-sm font-black flex-1" style={{color:'var(--text-1)'}}>{a.pcName||a.tenThietBi}</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md" style={{background:'white',color:'var(--text-3)'}}>{TYPE_LABEL[a.type]}</span>
+              </div>
+            ))}
+          </div>}
+      </div>
+
+      {/* History */}
+      <div>
+        <p className="flbl mb-2">Lịch sử thiết bị ({empHistory.length})</p>
+        {empHistory.length===0
+          ?<p className="text-xs italic py-3 text-center" style={{color:'var(--text-3)'}}>Chưa có lịch sử</p>
+          :<div className="space-y-1">
+            {empHistory.map(h=>{
+              const isReceive = h.toUser&&h.toUser.toLowerCase().trim()===nameKey;
+              return (
+                <div key={h.id} className="flex items-center justify-between px-3 py-2.5 rounded-xl" style={{background:'var(--cream)',border:'1px solid var(--cream-2)'}}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`badge flex-shrink-0 ${isReceive?'badge-g':'badge-o'}`}>{isReceive?'Nhận':'Trả'}</span>
+                    <span className="font-mono text-xs font-black flex-shrink-0" style={{color:'var(--orange)'}}>{h.itemId}</span>
+                    <span className="text-xs font-semibold truncate" style={{color:'var(--text-2)'}}>{h.assetName}</span>
+                  </div>
+                  <span className="text-xs font-bold flex-shrink-0 ml-2" style={{color:'var(--text-3)'}}>{fmtD(h.date)}</span>
+                </div>
+              );
+            })}
+          </div>}
+      </div>
+    </div>
+  );
+}
+
+// ══════════ EMPLOYEE PAGE ══════════
+function EmployeePage({ employees, assets, history, onAdd, onEdit, onDelete, onExport }) {
+  const [search,      setSearch]      = useState('');
+  const [fDept,       setFDept]       = useState('');
+  const [fStatus,     setFStatus]     = useState('Đang làm');
+  const [fAssetCount, setFAssetCount] = useState('');
+  const [showForm,setShowForm]= useState(false);
+  const [editEmp, setEditEmp] = useState(null);
+  const [viewEmp, setViewEmp] = useState(null);
+  const [delId,   setDelId]   = useState(null);
+  const [curPage, setCurPage] = useState(0);
+  const reset=v=>{setCurPage(0);return v;};
+  const empAssetCnt=e=>assets.filter(a=>a.userName&&a.userName.toLowerCase().trim()===e.name.toLowerCase().trim()).length;
+
+  const filtered = employees.filter(e=>{
+    if(fDept&&e.boPhan!==fDept) return false;
+    if(fStatus&&e.trangThai!==fStatus) return false;
+    if(fAssetCount!==''){
+      const cnt=empAssetCnt(e);
+      if(fAssetCount==='0'&&cnt!==0) return false;
+      if(fAssetCount==='1'&&cnt!==1) return false;
+      if(fAssetCount==='2'&&cnt!==2) return false;
+      if(fAssetCount==='3+'&&cnt<3)  return false;
+    }
+    const q=search.toLowerCase();
+    return !q||[e.name,e.email,e.boPhan,e.chucVu].some(v=>v?.toLowerCase().includes(q));
+  });
+  const depts  = [...new Set(employees.map(e=>e.boPhan).filter(Boolean))].sort();
+  const active = employees.filter(e=>e.trangThai!=='Đã nghỉ').length;
+  const resigned=employees.filter(e=>e.trangThai==='Đã nghỉ').length;
+  const totalPagesE=Math.ceil(filtered.length/PAGE_SIZE);
+  const safePageE=Math.min(curPage,Math.max(0,totalPagesE-1));
+  const pagedE=filtered.slice(safePageE*PAGE_SIZE,(safePageE+1)*PAGE_SIZE);
+  const closeForm = ()=>{setShowForm(false);setEditEmp(null);};
+
+  return (
+    <div>
+      <PageHeader icon="👥" title="Quản lý nhân sự" count={employees.length} shown={filtered.length} countLabel="nhân viên" right={
+        <>
+          <button onClick={onExport} className="btn-s hidden md:flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm">📊 Excel</button>
+          <button onClick={()=>{setEditEmp(null);setShowForm(true);}} className="btn-p px-5 py-2.5 rounded-xl text-sm text-white">＋ Thêm nhân viên</button>
+        </>
+      }/>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-3 mb-5 au au1">
+        {[{n:employees.length,l:'Tổng nhân sự',cls:'sc-total'},{n:active,l:'Đang làm',cls:'sc-sv'},{n:resigned,l:'Đã nghỉ',cls:'',style:{background:'linear-gradient(135deg,#64748b,#475569)',boxShadow:'0 8px 32px rgba(71,85,105,.3)'}}].map((x,i)=>(
+          <div key={i} className={`sc ${x.cls}`} style={x.style||{}}>
+            <div className="sc-num">{x.n}</div>
+            <div className="sc-label mt-2">{x.l}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="space-y-2 mb-5 au au2">
+        <div className="relative"><span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm" style={{color:'var(--text-3)'}}>🔍</span><input className="inp pl-10" placeholder="Tìm tên, email, phòng ban..." value={search} onChange={e=>{setSearch(reset(e.target.value));}}/></div>
+        <div className="flex gap-2 flex-wrap">
+          <select className="inp flex-1" style={{minWidth:120}} value={fDept} onChange={e=>{setFDept(reset(e.target.value));}}><option value="">Tất cả phòng ban</option>{depts.map(d=><option key={d} value={d}>{d}</option>)}</select>
+          <select className="inp flex-1" style={{minWidth:120}} value={fStatus} onChange={e=>{setFStatus(reset(e.target.value));}}><option value="">Tất cả trạng thái</option>{EMP_STATUS.map(s=><option key={s} value={s}>{s}</option>)}</select>
+          <select className="inp flex-1" style={{minWidth:130}} value={fAssetCount} onChange={e=>{setFAssetCount(reset(e.target.value));}}>
+            <option value="">Tất cả TB đang dùng</option>
+            <option value="0">Không có TB</option>
+            <option value="1">Đang dùng 1 TB</option>
+            <option value="2">Đang dùng 2 TB</option>
+            <option value="3+">Đang dùng 3+ TB</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Mobile cards */}
+      <div className="md:hidden space-y-3">
+        {pagedE.length===0&&filtered.length===0?<div className="card text-center py-14" style={{color:'var(--text-3)'}}>Không tìm thấy nhân viên</div>
+          :pagedE.map(e=>{
+            const resigned=e.trangThai==='Đã nghỉ';
+            const curAssets=assets.filter(a=>a.userName&&a.userName.toLowerCase().trim()===e.name.toLowerCase().trim());
+            return(
+              <div key={e.id} className="card p-4 au" style={resigned?{opacity:.7}:{}}>
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <div className="font-black text-sm" style={{color:'var(--text-1)'}}>{e.name}</div>
+                    <div className="text-xs font-medium mt-0.5" style={{color:'var(--text-3)'}}>{[e.chucVu,e.boPhan].filter(Boolean).join(' · ')}</div>
+                  </div>
+                  <span className={`badge text-[10px] ${resigned?'':'badge-g'}`} style={resigned?{background:'#f1f5f9',color:'#64748b',border:'1.5px solid #cbd5e1'}:{}}>{e.trangThai}</span>
+                </div>
+                {e.email&&<div className="text-xs font-semibold mb-2" style={{color:'var(--orange)'}}>{e.email}</div>}
+                {curAssets.length>0&&<div className="text-xs font-bold mb-2 px-2 py-1 rounded-lg inline-block" style={{background:'#fff7ed',color:'var(--orange-d)',border:'1px solid #fed7aa'}}>🖥 {curAssets.length} thiết bị</div>}
+                <div className="flex gap-1.5 mt-2">
+                  <button onClick={()=>setViewEmp(e)} className="act act-gray flex-1 justify-center py-1.5 text-xs">Hồ sơ</button>
+                  <button onClick={()=>{setEditEmp(e);setShowForm(true);}} className="act act-blue flex-1 justify-center py-1.5 text-xs">Sửa</button>
+                  <button onClick={()=>setDelId(e.id)} className="act act-red px-3 py-1.5 text-xs">Xóa</button>
+                </div>
+              </div>
+            );
+          })}
+        <Pagination page={safePageE} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/>
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden md:block card overflow-hidden au au3">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="tbl-h">
+              <tr><th className="th">Họ và tên</th><th className="th">Phòng ban</th><th className="th">Chức vụ</th><th className="th">Email</th><th className="th">Ngày vào</th><th className="th">Trạng thái</th><th className="th">TB đang dùng</th><th className="th text-right">Thao tác</th></tr>
+            </thead>
+            <tbody>
+              {filtered.length===0?<tr><td colSpan="8" className="text-center py-20 td font-medium" style={{color:'var(--text-3)'}}>Không tìm thấy nhân viên</td></tr>
+                :pagedE.map(e=>{
+                  const resigned=e.trangThai==='Đã nghỉ';
+                  const curAssets=assets.filter(a=>a.userName&&a.userName.toLowerCase().trim()===e.name.toLowerCase().trim());
+                  return(
+                    <tr key={e.id} className="tbl-row" style={resigned?{opacity:.65}:{}}>
+                      <td className="td">
+                        <div className="font-black text-sm" style={{color:'var(--text-1)'}}>{e.name}</div>
+                        {e.email&&<div className="text-xs font-semibold mt-0.5" style={{color:'var(--text-3)'}}>{e.email}</div>}
+                      </td>
+                      <td className="td text-sm font-semibold" style={{color:'var(--text-2)'}}>{e.boPhan||'—'}</td>
+                      <td className="td text-sm font-medium" style={{color:'var(--text-2)'}}>{e.chucVu||'—'}</td>
+                      <td className="td text-xs font-medium" style={{color:'var(--text-3)'}}>{e.email||'—'}</td>
+                      <td className="td text-xs font-semibold" style={{color:'var(--text-3)'}}>{fmtD(e.ngayVao)||'—'}</td>
+                      <td className="td"><span className={`badge ${resigned?'':'badge-g'}`} style={resigned?{background:'#f1f5f9',color:'#64748b',border:'1.5px solid #cbd5e1'}:{}}>{e.trangThai}</span></td>
+                      <td className="td">
+                        {curAssets.length>0?<span className="font-black text-sm" style={{color:'var(--orange)'}}>{curAssets.length} TB</span>:<span className="text-xs" style={{color:'var(--text-3)'}}>—</span>}
+                      </td>
+                      <td className="td">
+                        <div className="flex items-center justify-end gap-1">
+                          <button onClick={()=>setViewEmp(e)} className="act act-gray">Hồ sơ</button>
+                          <button onClick={()=>{setEditEmp(e);setShowForm(true);}} className="act act-blue">Sửa</button>
+                          <button onClick={()=>setDelId(e.id)} className="act act-red">Xóa</button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-5 py-3" style={{borderTop:'1px solid var(--cream-2)'}}><Pagination page={safePageE} total={filtered.length} pageSize={PAGE_SIZE} onChange={setCurPage}/></div>
+      </div>
+
+      {showForm&&<Modal title={editEmp?'Chỉnh sửa nhân viên':'Thêm nhân viên mới'} onClose={closeForm} size="md"><EmployeeForm employee={editEmp} employees={employees} onSave={d=>{editEmp?onEdit(d):onAdd(d);closeForm();}} onClose={closeForm}/></Modal>}
+      {viewEmp&&<Modal title={`Hồ sơ — ${viewEmp.name}`} onClose={()=>setViewEmp(null)} size="md"><EmployeeDetailModal emp={viewEmp} assets={assets} history={history}/></Modal>}
+      {delId&&<ConfirmDlg message="Xóa nhân viên này? Lịch sử thiết bị vẫn được giữ lại." danger onConfirm={()=>{onDelete(delId);setDelId(null);}} onCancel={()=>setDelId(null)}/>}
+    </div>
+  );
+}
+
+// ══════════ FINANCE PAGE ══════════
+function FinancePage({ assets, onExport }) {
+  const [selYear,    setSelYear]    = useState(new Date().getFullYear());
+  const [chartMode,  setChartMode]  = useState('chiPhi'); // 'chiPhi' | 'soLuong'
+
+  const priced    = assets.filter(a => toNum(a.nguyenGia) > 0);
+  const totalAll  = assets.reduce((s,a) => s + toNum(a.nguyenGia), 0);
+  const typeColors = { pc:'#f97316', pr:'#3b82f6', sv:'#8b5cf6' };
+  const typeBg     = { pc:'linear-gradient(90deg,#f97316,#ea580c)', pr:'linear-gradient(90deg,#3b82f6,#2563eb)', sv:'linear-gradient(90deg,#8b5cf6,#7c3aed)' };
+
+  const typeStats = ['pc','pr','sv'].map(t => {
+    const list = assets.filter(a => a.type === t);
+    const val  = list.reduce((s,a) => s + toNum(a.nguyenGia), 0);
+    return { t, label:TYPE_LABEL[t], count:list.length, val, pct: totalAll ? Math.round(val/totalAll*100) : 0 };
+  });
+
+  // Available years from ngayMua or createdAt
+  const years = [...new Set(assets.map(a => {
+    const d = parseAnyDate(a.ngayMua || a.createdAt);
+    return d ? d.getFullYear() : null;
+  }).filter(Boolean))].sort((a,b) => b-a);
+
+  // Monthly data for selected year
+  const monthlyData = Array.from({length:12}, (_,i) => {
+    const m = assets.filter(a => {
+      const d = parseAnyDate(a.ngayMua || a.createdAt);
+      return d && d.getFullYear() === selYear && d.getMonth() === i;
+    });
+    return { month:`T${i+1}`, soLuong:m.length, chiPhi:m.reduce((s,a)=>s+toNum(a.nguyenGia),0) };
+  });
+  const maxMonth = Math.max(...monthlyData.map(d => chartMode==='chiPhi'?d.chiPhi:d.soLuong), 1);
+  const yearTotal = monthlyData.reduce((s,d)=>s+d.chiPhi,0);
+  const yearQty   = monthlyData.reduce((s,d)=>s+d.soLuong,0);
+
+  // Dept stats
+  const deptStats = [...new Set(assets.map(a=>a.boPhan).filter(Boolean))].map(dept => ({
+    dept,
+    val:   assets.filter(a=>a.boPhan===dept).reduce((s,a)=>s+toNum(a.nguyenGia),0),
+    count: assets.filter(a=>a.boPhan===dept).length,
+  })).sort((a,b)=>b.val-a.val).slice(0,8);
+  const maxDept = Math.max(...deptStats.map(d=>d.val), 1);
+
+  // Top assets by price
+  const topAssets = [...assets].filter(a=>toNum(a.nguyenGia)>0).sort((a,b)=>toNum(b.nguyenGia)-toNum(a.nguyenGia)).slice(0,10);
+
+  return (
+    <div>
+      <PageHeader icon="💰" title="Tài chính & Tài sản" count={priced.length} shown={assets.length} countLabel="có giá trị" right={
+        <button onClick={onExport} className="btn-p px-5 py-2.5 rounded-xl text-sm text-white">📊 Excel</button>
+      }/>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5 au au1">
+        <div className="sc sc-total col-span-2 md:col-span-1">
+          <div className="sc-num">{fmtVND(totalAll)}</div>
+          <div className="sc-label mt-2">Tổng giá trị tài sản</div>
+          <div className="text-[11px] mt-1 font-semibold" style={{color:'rgba(255,255,255,.5)'}}>{priced.length} / {assets.length} có giá trị</div>
+        </div>
+        {typeStats.map(ts=>(
+          <div key={ts.t} className="card p-4 au">
+            <p className="text-[10px] font-black uppercase tracking-wider mb-2" style={{color:'var(--text-3)'}}>{ts.label}</p>
+            <p className="text-xl font-black" style={{color:typeColors[ts.t]}}>{fmtVND(ts.val)}</p>
+            <p className="text-xs font-semibold mt-1.5" style={{color:'var(--text-3)'}}>{ts.count} thiết bị · {ts.pct}%</p>
+            <div className="mt-2 h-1 rounded-full overflow-hidden" style={{background:'var(--cream-2)'}}>
+              <div className="h-full rounded-full" style={{width:`${ts.pct}%`,background:typeBg[ts.t]}}/>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4 mb-4">
+        {/* Type breakdown bars */}
+        <div className="card p-5 au au2">
+          <p className="font-black text-sm mb-4" style={{color:'var(--text-1)'}}>Phân bổ giá trị theo loại thiết bị</p>
+          <div className="space-y-5">
+            {typeStats.map(ts=>(
+              <div key={ts.t}>
+                <div className="flex justify-between items-end mb-1.5">
+                  <span className="text-xs font-black" style={{color:'var(--text-2)'}}>{ts.label}</span>
+                  <span className="text-xs font-black" style={{color:typeColors[ts.t]}}>{fmtVNDFull(ts.val)}</span>
+                </div>
+                <div className="h-3 rounded-full overflow-hidden" style={{background:'var(--cream-2)'}}>
+                  <div className="h-full rounded-full transition-all duration-700" style={{width:`${ts.pct}%`,background:typeBg[ts.t]}}/>
+                </div>
+                <p className="text-[10px] font-medium mt-1" style={{color:'var(--text-3)'}}>{ts.count} thiết bị · {ts.pct}% tổng giá trị</p>
+              </div>
+            ))}
+          </div>
+          {totalAll===0&&<p className="text-xs italic text-center py-8" style={{color:'var(--text-3)'}}>Chưa có dữ liệu nguyên giá</p>}
+        </div>
+
+        {/* Monthly chart */}
+        <div className="card p-5 au au3">
+          <div className="flex items-center justify-between mb-4">
+            <p className="font-black text-sm" style={{color:'var(--text-1)'}}>Mua mới theo tháng</p>
+            <div className="flex items-center gap-2">
+              <select className="text-xs font-bold px-2 py-1.5 rounded-lg" style={{background:'var(--cream)',border:'1.5px solid var(--cream-3)',color:'var(--text-2)'}} value={selYear} onChange={e=>setSelYear(Number(e.target.value))}>
+                {(years.length?years:[new Date().getFullYear()]).map(y=><option key={y} value={y}>{y}</option>)}
+              </select>
+              <button onClick={()=>setChartMode(m=>m==='chiPhi'?'soLuong':'chiPhi')} className="text-[10px] font-black px-2.5 py-1.5 rounded-lg transition-colors" style={{background:'var(--cream-2)',color:'var(--orange)',border:'1.5px solid var(--cream-3)'}}>
+                {chartMode==='chiPhi'?'Chi phí ↕':'Số lượng ↕'}
+              </button>
+            </div>
+          </div>
+          {/* Vertical bar chart */}
+          <div className="flex items-end gap-0.5" style={{height:100}}>
+            {monthlyData.map((d,i)=>{
+              const val = chartMode==='chiPhi'?d.chiPhi:d.soLuong;
+              const h   = maxMonth>0 ? Math.max(val/maxMonth*88, val>0?5:0) : 0;
+              return (
+                <div key={i} className="flex-1 flex flex-col items-center" title={chartMode==='chiPhi'?fmtVNDFull(val):val+' TB'}>
+                  <div className="w-full flex flex-col justify-end" style={{height:88}}>
+                    <div className="w-full rounded-t-sm transition-all duration-500" style={{height:h,background:val>0?'linear-gradient(180deg,var(--orange),var(--orange-d))':'transparent'}}/>
+                  </div>
+                  <span className="text-[8px] font-bold mt-1 leading-none" style={{color:'var(--text-3)'}}>{d.month}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex justify-between mt-3 pt-3" style={{borderTop:'1px solid var(--cream-2)'}}>
+            <div><p className="flbl">Chi phí {selYear}</p><p className="text-sm font-black" style={{color:'var(--orange)'}}>{fmtVNDFull(yearTotal)}</p></div>
+            <div className="text-right"><p className="flbl">Số lượng mua</p><p className="text-sm font-black" style={{color:'var(--text-1)'}}>{yearQty} thiết bị</p></div>
+          </div>
+        </div>
+      </div>
+
+      {/* Dept breakdown */}
+      {deptStats.length > 0 && (
+        <div className="card p-5 mb-4 au au4">
+          <p className="font-black text-sm mb-4" style={{color:'var(--text-1)'}}>Chi phí tài sản theo phòng ban</p>
+          <div className="space-y-4">
+            {deptStats.map((d,i)=>(
+              <div key={d.dept} className="flex items-center gap-3">
+                <span className="text-[10px] font-black w-4 flex-shrink-0" style={{color:'var(--text-3)'}}>{i+1}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-end mb-1">
+                    <span className="text-xs font-black truncate" style={{color:'var(--text-2)'}}>{d.dept}</span>
+                    <span className="text-xs font-black ml-2 flex-shrink-0" style={{color:'var(--orange)'}}>{fmtVNDFull(d.val)}</span>
+                  </div>
+                  <div className="h-2.5 rounded-full overflow-hidden" style={{background:'var(--cream-2)'}}>
+                    <div className="h-full rounded-full transition-all duration-700" style={{width:`${d.val/maxDept*100}%`,background:'linear-gradient(90deg,var(--orange),var(--orange-d))'}}/>
+                  </div>
+                  <p className="text-[10px] font-medium mt-0.5" style={{color:'var(--text-3)'}}>{d.count} thiết bị</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Top assets table */}
+      {topAssets.length > 0 && (
+        <div className="card overflow-hidden au au5">
+          <div className="px-5 py-4 flex items-center justify-between" style={{borderBottom:'1px solid var(--cream-2)'}}>
+            <p className="font-black text-sm" style={{color:'var(--text-1)'}}>Top {topAssets.length} tài sản có giá trị cao nhất</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="tbl-h"><tr>
+                <th className="th">#</th><th className="th">ItemID</th><th className="th">Tên thiết bị</th>
+                <th className="th">Loại</th><th className="th">Thương hiệu</th><th className="th">Model/Serial</th>
+                <th className="th">Ngày mua</th><th className="th">Bộ phận</th><th className="th text-right">Nguyên giá</th>
+              </tr></thead>
+              <tbody>
+                {topAssets.map((a,i)=>(
+                  <tr key={a.id} className="tbl-row">
+                    <td className="td text-xs font-black" style={{color:'var(--text-3)'}}>{i+1}</td>
+                    <td className="td"><span className="font-mono text-xs font-black" style={{color:'var(--orange)'}}>{a.itemId}</span></td>
+                    <td className="td text-sm font-black" style={{color:'var(--text-1)'}}>{a.pcName||a.tenThietBi||'—'}</td>
+                    <td className="td"><span className="badge badge-o text-[10px]">{TYPE_LABEL[a.type]}</span></td>
+                    <td className="td text-xs font-medium" style={{color:'var(--text-2)'}}>{a.thuongHieu||'—'}</td>
+                    <td className="td text-xs font-medium" style={{color:'var(--text-2)'}}>{a.modelSerial||'—'}</td>
+                    <td className="td text-xs font-semibold" style={{color:'var(--text-3)'}}>{fmtD(a.ngayMua)||'—'}</td>
+                    <td className="td text-xs font-medium" style={{color:'var(--text-2)'}}>{a.boPhan||'—'}</td>
+                    <td className="td text-right"><span className="font-black text-sm" style={{color:'var(--orange)'}}>{fmtVNDFull(a.nguyenGia)}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {totalAll===0&&(
+        <div className="card text-center py-20 au">
+          <div className="text-5xl mb-4">💰</div>
+          <p className="font-black text-lg mb-2" style={{color:'var(--text-1)'}}>Chưa có dữ liệu tài chính</p>
+          <p className="text-sm font-medium" style={{color:'var(--text-3)'}}>Nhập nguyên giá khi thêm / sửa thiết bị để xem thống kê</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ══════════ DASHBOARD ══════════
+function Dashboard({ assets, history, setPage }) {
+  const pc=assets.filter(a=>a.type==='pc'),pr=assets.filter(a=>a.type==='pr'),sv=assets.filter(a=>a.type==='sv');
+  const pcInUse=pc.filter(a=>a.trangThai==='Đang dùng').length,pcStock=pc.filter(a=>a.trangThai==='Trong kho').length,pcBroke=pc.filter(a=>a.trangThai==='Hỏng').length;
+  const recent=[...history].sort((a,b)=>b.date?.localeCompare(a.date)||0).slice(0,10);
+  const deptMap={};assets.forEach(a=>{if(a.boPhan)deptMap[a.boPhan]=(deptMap[a.boPhan]||0)+1;});
+  const deptList=Object.entries(deptMap).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const maxD=Math.max(...deptList.map(d=>d[1]),1);
+  const warnExp=assets.filter(a=>{if(!a.baoHanh)return false;const d=(new Date(a.baoHanh)-new Date())/86400000;return d>=0&&d<=90;});
+  const expiredW=assets.filter(a=>a.baoHanh&&new Date(a.baoHanh)<new Date());
+
+  const Bar=({label,val,max,color})=>(
+    <div>
+      <div className="flex justify-between text-xs mb-1.5"><span className="font-semibold truncate pr-2" style={{color:'var(--text-2)'}}>{label}</span><span className="font-black" style={{color:'var(--text-1)'}}>{val}</span></div>
+      <div className="h-1.5 rounded-full overflow-hidden" style={{background:'var(--cream-2)'}}>
+        <div className="h-full rounded-full transition-all duration-500" style={{width:`${val/max*100}%`,background:color}}></div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      {/* Welcome */}
+      <div className="mb-6 au">
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-black" style={{color:'var(--text-1)'}}>Tổng quan hệ thống</h1>
+          <span className="text-xs font-black px-3 py-1 rounded-full" style={{background:'#fff7ed',color:'var(--orange)',border:'1.5px solid #fed7aa'}}>LIVE</span>
+        </div>
+        <div className="flex items-center gap-2 mt-1">
+          <div style={{width:32,height:3,background:'linear-gradient(90deg,var(--orange),var(--orange-dd))',borderRadius:4}}></div>
+          <p className="text-xs font-semibold" style={{color:'var(--text-3)'}}>{assets.length} thiết bị · {history.length} thao tác</p>
+        </div>
+      </div>
+
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+        {[
+          {cls:'sc-total',n:assets.length,l:'Tổng thiết bị',s:'toàn hệ thống',p:null},
+          {cls:'sc-pc',n:pc.length,l:'Máy tính',s:`${pcInUse} dùng · ${pcStock} kho`,p:PAGES.PC},
+          {cls:'sc-pr',n:pr.length,l:'Máy in / Photo',s:'văn phòng',p:PAGES.PR},
+          {cls:'sc-sv',n:sv.length,l:'Server & Thiết bị',s:'hạ tầng IT',p:PAGES.SV},
+        ].map((x,i)=>(
+          <div key={i} onClick={()=>x.p&&setPage(x.p)} className={`sc ${x.cls} au au${i+1}`} style={{cursor:x.p?'pointer':'default'}}>
+            <div className="sc-num">{x.n}</div>
+            <div className="sc-label mt-2">{x.l}</div>
+            <div className="sc-sub">{x.s}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Analytics row */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        {/* PC Status */}
+        <div className="card p-6 au au2">
+          <h3 className="font-black text-sm mb-4" style={{color:'var(--text-1)'}}>Trạng thái máy tính</h3>
+          <div className="space-y-3">
+            <Bar label="Đang dùng" val={pcInUse} max={pc.length||1} color="linear-gradient(90deg,#10b981,#059669)"/>
+            <Bar label="Trong kho"  val={pcStock}  max={pc.length||1} color="linear-gradient(90deg,#6366f1,#8b5cf6)"/>
+            <Bar label="Hỏng"       val={pcBroke}  max={pc.length||1} color="linear-gradient(90deg,#f87171,#ef4444)"/>
+          </div>
+          {pc.length>0&&<div className="grid grid-cols-3 gap-2 mt-5">
+            {[[pcInUse,'Đang dùng','#ecfdf5','#065f46','#a7f3d0'],[pcStock,'Trong kho','#eff6ff','#1d4ed8','#bfdbfe'],[pcBroke,'Hỏng','#fef2f2','#991b1b','#fecaca']].map(([n,l,bg,tc,bc])=>(
+              <div key={l} className="text-center rounded-2xl py-2" style={{background:bg,border:`1.5px solid ${bc}`}}>
+                <div className="font-black text-base" style={{color:tc}}>{n}</div>
+                <div className="text-[10px] font-bold mt-0.5" style={{color:tc,opacity:.7}}>{l}</div>
+              </div>
+            ))}
+          </div>}
+        </div>
+
+        {/* Dept breakdown */}
+        <div className="card p-6 au au3">
+          <h3 className="font-black text-sm mb-4" style={{color:'var(--text-1)'}}>Phân bổ bộ phận</h3>
+          <div className="space-y-3">
+            {deptList.map(([d,n])=><Bar key={d} label={d} val={n} max={maxD} color="linear-gradient(90deg,#f97316,#ea580c)"/>)}
+            {deptList.length===0&&<p className="text-xs text-center py-4 font-medium" style={{color:'var(--text-3)'}}>Chưa có dữ liệu</p>}
+          </div>
+        </div>
+
+        {/* Warranty warnings */}
+        <div className="card p-6 au au4">
+          <h3 className="font-black text-sm mb-4" style={{color:'var(--text-1)'}}>⚠ Cảnh báo bảo hành</h3>
+          {warnExp.length===0&&expiredW.length===0
+            ?<div className="text-center py-8">
+              <div className="text-3xl mb-2">✅</div>
+              <p className="text-xs font-bold" style={{color:'var(--text-3)'}}>Không có cảnh báo</p>
+            </div>
+            :<div className="space-y-2">
+              {expiredW.slice(0,3).map(a=>(
+                <div key={a.id} className="flex justify-between items-center py-2 text-xs" style={{borderBottom:'1px solid var(--cream-2)'}}>
+                  <span className="font-mono font-black" style={{color:'var(--orange)'}}>{a.itemId}</span>
+                  <span className="font-black text-red-600">Đã hết · {fmtD(a.baoHanh)}</span>
+                </div>
+              ))}
+              {warnExp.slice(0,4).map(a=>(
+                <div key={a.id} className="flex justify-between items-center py-2 text-xs" style={{borderBottom:'1px solid var(--cream-2)'}}>
+                  <span className="font-mono font-black" style={{color:'var(--orange)'}}>{a.itemId}</span>
+                  <span className="font-black text-amber-600">🔔 {fmtD(a.baoHanh)}</span>
+                </div>
+              ))}
+            </div>}
+        </div>
+      </div>
+
+      {/* Recent activity */}
+      <div className="card p-6 au au5">
+        <h3 className="font-black text-sm mb-4" style={{color:'var(--text-1)'}}>Hoạt động gần đây</h3>
+        {recent.length===0?<p className="text-xs font-medium text-center py-8" style={{color:'var(--text-3)'}}>Chưa có hoạt động</p>
+          :<div style={{borderTop:'1px solid var(--cream-2)'}}>
+            {recent.map(h=>(
+              <div key={h.id} className="flex items-center justify-between py-3 transition-colors hover:px-2 rounded-xl" style={{borderBottom:'1px solid var(--cream)',margin:'0 -8px',padding:'10px 8px'}}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className={`text-[10px] px-2 py-0.5 rounded-lg font-black flex-shrink-0 badge ${h.action==='assign'?'badge-g':'badge-o'}`}>{h.action==='assign'?'BG':'TH'}</span>
+                  <span className="font-mono font-black text-xs flex-shrink-0" style={{color:'var(--orange)'}}>{h.itemId}</span>
+                  <span className="text-xs font-semibold truncate" style={{color:'var(--text-2)'}}>{h.toUser||'→ Kho'}</span>
+                </div>
+                <span className="text-xs font-bold flex-shrink-0 ml-2" style={{color:'var(--text-3)'}}>{fmtD(h.date)}</span>
+              </div>
+            ))}
+          </div>}
+      </div>
+    </div>
+  );
+}
+
+// ══════════ SIDEBAR ══════════
+function Sidebar({ page, setPage, assets, employees, onSync, syncing }) {
+  const n=t=>assets.filter(a=>a.type===t).length;
+  const Item=({p,icon,label,count})=>(
+    <button onClick={()=>setPage(p)} className={`sb-item ${page===p?'active':''}`}>
+      <span className="text-base leading-none">{icon}</span>
+      <span>{label}</span>
+      {count!==undefined&&<span className="sb-badge">{count}</span>}
+    </button>
+  );
+  return(
+    <aside className="sb hidden md:flex flex-col fixed left-0 top-0 bottom-0 z-30" style={{width:236,minHeight:'100vh'}}>
+      <div className="px-5 py-5" style={{borderBottom:'1px solid rgba(255,255,255,.06)'}}>
+        <div className="flex items-center gap-3">
+          <div className="sb-logo-box w-10 h-10 flex items-center justify-center text-white font-black text-sm">IT</div>
+          <div>
+            <div className="font-black text-sm text-white">Asset Manager</div>
+            <div className="text-[11px] font-semibold mt-0.5" style={{color:'rgba(255,255,255,.35)'}}>Quản lý tài sản IT</div>
+          </div>
+        </div>
+      </div>
+
+      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+        <Item p={PAGES.DASH} icon="📊" label="Tổng quan"/>
+        <p className="sb-sep">Thiết bị</p>
+        <Item p={PAGES.PC}   icon="💻" label="Máy tính / Laptop" count={n('pc')}/>
+        <Item p={PAGES.PR}   icon="🖨️" label="Máy in / Photo"    count={n('pr')}/>
+        <Item p={PAGES.SV}   icon="🖥️" label="Server & Thiết bị" count={n('sv')}/>
+        <p className="sb-sep">Báo cáo</p>
+        <Item p={PAGES.SUM}  icon="📋" label="Tổng hợp" count={assets.length}/>
+        <Item p={PAGES.HIST} icon="📜" label="Lịch sử"/>
+        <Item p={PAGES.FIN}  icon="💰" label="Tài chính & Tài sản"/>
+        <p className="sb-sep">Nhân sự</p>
+        <Item p={PAGES.EMP}  icon="👥" label="Quản lý nhân sự" count={employees.length}/>
+      </nav>
+
+      <div className="p-3" style={{borderTop:'1px solid rgba(255,255,255,.06)'}}>
+        <button onClick={onSync} disabled={syncing} className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold transition-colors" style={{color:'rgba(255,255,255,.35)',background:'rgba(255,255,255,.04)'}} onMouseEnter={e=>{e.target.style.background='rgba(255,255,255,.08)';e.target.style.color='rgba(255,255,255,.65)';}} onMouseLeave={e=>{e.target.style.background='rgba(255,255,255,.04)';e.target.style.color='rgba(255,255,255,.35)';}}>
+          <span className={syncing?'spin':''}>🔄</span>
+          {syncing?'Đang đồng bộ...':'Tải lại từ Sheets'}
+        </button>
+        <p className="text-center text-[10px] font-semibold mt-2" style={{color:'rgba(255,255,255,.15)'}}>IT Asset Manager v2.1</p>
+      </div>
+    </aside>
+  );
+}
+
+// ══════════ BOTTOM NAV ══════════
+function BottomNav({ page, setPage, assets, employees }) {
+  const n=t=>assets.filter(a=>a.type===t).length;
+  const tabs=[
+    {p:PAGES.DASH,icon:'📊',label:'Tổng quan'},
+    {p:PAGES.PC,  icon:'💻',label:'PC',      count:n('pc')},
+    {p:PAGES.PR,  icon:'🖨️',label:'Máy in',  count:n('pr')},
+    {p:PAGES.SV,  icon:'🖥️',label:'Server',  count:n('sv')},
+    {p:PAGES.EMP, icon:'👥',label:'Nhân sự', count:employees.length},
+    {p:PAGES.HIST,icon:'📜',label:'Lịch sử'},
+  ];
+  return (
+    <nav className="bnav md:hidden fixed bottom-0 left-0 right-0 z-30 flex" style={{paddingBottom:'env(safe-area-inset-bottom)'}}>
+      {tabs.map(t=>{
+        const active=page===t.p;
+        return(
+          <button key={t.p} onClick={()=>setPage(t.p)} className={`bnav-item ${active?'active':''}`} style={{position:'relative'}}>
+            {active&&<div style={{position:'absolute',top:0,left:'50%',transform:'translateX(-50%)',width:24,height:2.5,background:'linear-gradient(90deg,#f97316,#ea580c)',borderRadius:4}}></div>}
+            {t.count!==undefined&&t.count>0&&<span className="absolute font-black" style={{top:4,right:'calc(50% - 14px)',width:16,height:16,background:'linear-gradient(135deg,#f97316,#ea580c)',color:'#fff',fontSize:9,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',boxShadow:'0 2px 6px rgba(249,115,22,.5)'}}>{t.count>99?'9+':t.count}</span>}
+            <span className="ni">{t.icon}</span>
+            <span className="nl">{t.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+// ══════════ APP ══════════
+function App() {
+  const [page,      setPage]      = useState(PAGES.DASH);
+  const [assets,    setAssets]    = useState([]);
+  const [history,   setHistory]   = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [loading,   setLoading]   = useState(true);
+  const [syncing,   setSyncing]   = useState(false);
+  const [toast,     setToast]     = useState(null);
+  const showToast = (msg, type='info') => setToast({ msg, type });
+
+  const loadData = useCallback(async (quiet=false) => {
+    if (!API_READY) { setLoading(false); return; }
+    if (!quiet) setLoading(true); else setSyncing(true);
+    try {
+      const data = await apiCall(null);
+      const dedupMap={};
+      (data.assets||[]).forEach(a=>{ if(a.id) dedupMap[a.id]=a; });
+      const loadedAssets=Object.values(dedupMap).map(a=>({...a,image:loadImg(a.itemId)}));
+      const dedupHistMap={};
+      (data.history||[]).forEach(h=>{ if(h.id) dedupHistMap[h.id]=h; });
+      const dedupEmpMap={};
+      (data.employees||[]).forEach(e=>{ if(e.id) dedupEmpMap[e.id]=e; });
+      setAssets(loadedAssets);
+      setHistory(Object.values(dedupHistMap));
+      setEmployees(Object.values(dedupEmpMap));
+      if(quiet) showToast('Đồng bộ thành công!','ok');
+    } catch(err) { showToast('Lỗi kết nối: '+err.message,'error'); }
+    finally { setLoading(false); setSyncing(false); }
+  },[]);
+
+  useEffect(()=>{ loadData(); },[loadData]);
+
+  const addAsset = (a) => {
+    const {image,...data}=a; saveImg(data.itemId,image);
+    setAssets(p=>[...p,{...data,image}]);
+    apiCall({action:'add',sheet:'assets',payload:data}).catch(err=>showToast('Lỗi lưu: '+err.message,'error'));
+  };
+  const editAsset = (a) => {
+    const {image,...data}=a; saveImg(data.itemId,image);
+    setAssets(p=>p.map(x=>x.id===a.id?{...data,image}:x));
+    apiCall({action:'update',sheet:'assets',payload:data}).catch(err=>showToast('Lỗi lưu: '+err.message,'error'));
+  };
+  const deleteAsset = (id) => {
+    setAssets(p=>p.filter(x=>x.id!==id));
+    apiCall({action:'delete',sheet:'assets',payload:{id}}).catch(err=>showToast('Lỗi xóa: '+err.message,'error'));
+  };
+  const addEmployee = (e) => {
+    setEmployees(p=>[...p,e]);
+    apiCall({action:'add',sheet:'employees',payload:e}).catch(err=>showToast('Lỗi lưu: '+err.message,'error'));
+  };
+  const editEmployee = (e) => {
+    setEmployees(p=>p.map(x=>x.id===e.id?e:x));
+    apiCall({action:'update',sheet:'employees',payload:e}).catch(err=>showToast('Lỗi lưu: '+err.message,'error'));
+  };
+  const deleteEmployee = (id) => {
+    setEmployees(p=>p.filter(x=>x.id!==id));
+    apiCall({action:'delete',sheet:'employees',payload:{id}}).catch(err=>showToast('Lỗi xóa: '+err.message,'error'));
+  };
+
+  const assignAsset = (id,{toUser,toDept,date,notes,employeeId=null}) => {
+    const a=assets.find(x=>x.id===id);
+    const rec={id:genId(),assetId:id,itemId:a.itemId,assetName:a.pcName||a.tenThietBi,assetType:a.type,fromUser:a.userName||null,toUser,fromDept:a.boPhan||null,toDept,action:'assign',date,notes,employeeId,createdAt:nowISO()};
+    setAssets(p=>p.map(x=>x.id===id?{...x,userName:toUser,boPhan:toDept||x.boPhan,trangThai:x.type==='pc'?'Đang dùng':x.trangThai}:x));
+    setHistory(p=>[...p,rec]);
+    const {image:_,...updData}=assets.find(x=>x.id===id);
+    const upd={...updData,userName:toUser,boPhan:toDept||updData.boPhan,trangThai:updData.type==='pc'?'Đang dùng':updData.trangThai};
+    apiCall({action:'update',sheet:'assets',payload:upd}).catch(err=>showToast('Lỗi: '+err.message,'error'));
+    apiCall({action:'add',sheet:'history',payload:rec}).catch(err=>showToast('Lỗi: '+err.message,'error'));
+  };
+  const returnAsset = (id,{date,notes}) => {
+    const a=assets.find(x=>x.id===id);
+    const rec={id:genId(),assetId:id,itemId:a.itemId,assetName:a.pcName||a.tenThietBi,assetType:a.type,fromUser:a.userName||null,toUser:null,fromDept:a.boPhan||null,toDept:null,action:'return',date,notes,createdAt:nowISO()};
+    setAssets(p=>p.map(x=>x.id===id?{...x,userName:'',trangThai:x.type==='pc'?'Trong kho':x.trangThai}:x));
+    setHistory(p=>[...p,rec]);
+    const {image:_,...updData}=assets.find(x=>x.id===id);
+    const upd={...updData,userName:'',trangThai:updData.type==='pc'?'Trong kho':updData.trangThai};
+    apiCall({action:'update',sheet:'assets',payload:upd}).catch(err=>showToast('Lỗi: '+err.message,'error'));
+    apiCall({action:'add',sheet:'history',payload:rec}).catch(err=>showToast('Lỗi: '+err.message,'error'));
+  };
+
+  const xls=(rows,sheet,filename)=>{
+    if(!window.XLSX){alert('Thư viện chưa tải, thử lại.');return;}
+    try { const ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,sheet); XLSX.writeFile(wb,filename); }
+    catch(e){ alert('Lỗi xuất Excel: '+e.message); }
+  };
+  const exportType=t=>xls(assets.filter(a=>a.type===t).map(a=>({'ItemID':a.itemId,'Thoi gian tao':xlsDT(a.createdAt),'Nguoi su dung':a.userName||'','Ten thiet bi':a.pcName||a.tenThietBi||'','Cau hinh':a.description||'','Thuong hieu':a.thuongHieu||'','Model/Serial':a.modelSerial||'','Nguyen gia (VND)':toNum(a.nguyenGia)||'','Bo phan':a.boPhan||'','Loai':a.loai||'','Cong ty':a.congTy||'',...(t==='pc'?{'Ngay mua':xlsD(a.ngayMua),'Bao hanh den':xlsD(a.baoHanh),'Trang thai':a.trangThai||''}:{}),'Ghi chu':a.ghiChu||''})),SHEET_NAME[t],`${t}-${todayStr()}.xlsx`);
+  const exportSummary=()=>xls(assets.map(a=>({'ItemID':a.itemId,'Nhom':TYPE_LABEL[a.type],'Nguoi su dung':a.userName||'','Ten thiet bi':a.pcName||a.tenThietBi||'','Cau hinh':a.description||'','Thuong hieu':a.thuongHieu||'','Model/Serial':a.modelSerial||'','Nguyen gia (VND)':toNum(a.nguyenGia)||'','Bo phan':a.boPhan||'','Loai':a.loai||'','Cong ty':a.congTy||'','Ngay mua':xlsD(a.ngayMua),'Bao hanh den':xlsD(a.baoHanh),'Trang thai':a.trangThai||'','Ghi chu':a.ghiChu||''})),'Tong hop',`tong-hop-${todayStr()}.xlsx`);
+  const exportHistory=()=>xls([...history].sort((a,b)=>b.date?.localeCompare(a.date)||0).map(h=>({'Ngay':xlsD(h.date),'Loai':h.action==='assign'?'Ban giao':'Thu hoi','ItemID':h.itemId,'Ten thiet bi':h.assetName||'','Tu':h.fromUser||'(Kho)','Bo phan cu':h.fromDept||'','Den':h.toUser||'(Thu ve kho)','Bo phan moi':h.toDept||'','Ghi chu':h.notes||''})),'Lich su',`lich-su-${todayStr()}.xlsx`);
+  const exportFinance=()=>xls([...assets].filter(a=>toNum(a.nguyenGia)>0).sort((a,b)=>toNum(b.nguyenGia)-toNum(a.nguyenGia)).map(a=>({'ItemID':a.itemId,'Nhom':TYPE_LABEL[a.type],'Ten thiet bi':a.pcName||a.tenThietBi||'','Thuong hieu':a.thuongHieu||'','Model/Serial':a.modelSerial||'','Nguoi su dung':a.userName||'','Bo phan':a.boPhan||'','Cong ty':a.congTy||'','Ngay mua':xlsD(a.ngayMua),'Nguyen gia (VND)':toNum(a.nguyenGia),'Trang thai':a.trangThai||'','Ghi chu':a.ghiChu||''})),'Tai chinh',`tai-chinh-${todayStr()}.xlsx`);
+  const exportEmployee=()=>{
+    const rows=[...employees].sort((a,b)=>(a.boPhan||'').localeCompare(b.boPhan||'')||(a.name||'').localeCompare(b.name||'')).map(e=>{
+      const curAssets=assets.filter(a=>a.userName&&a.userName.toLowerCase().trim()===e.name.toLowerCase().trim());
+      return {'Ho va ten':e.name||'','Phong ban':e.boPhan||'','Chuc vu':e.chucVu||'','Email':e.email||'','Trang thai':e.trangThai||'','Ngay vao':xlsD(e.ngayVao),'Ngay nghi':xlsD(e.ngayNghi),'So TB dang dung':curAssets.length,'Ten TB dang dung':curAssets.map(a=>a.pcName||a.tenThietBi||a.itemId).join(', '),'Ghi chu':e.ghiChu||''};
+    });
+    xls(rows,'Nhan su',`nhan-su-${todayStr()}.xlsx`);
+  };
+
+  const goCreateEmployee = () => setPage(PAGES.EMP);
+  const ap=t=>({type:t,assets:assets.filter(a=>a.type===t),allAssets:assets,history,employees,onAdd:addAsset,onEdit:editAsset,onDelete:deleteAsset,onAssign:assignAsset,onReturn:returnAsset,onExport:()=>exportType(t),onGoCreateEmployee:goCreateEmployee});
+
+  if(!API_READY) return <SetupScreen/>;
+  if(loading)    return <LoadingScreen/>;
+
+  return (
+    <div style={{minHeight:'100vh'}}>
+      <Sidebar page={page} setPage={setPage} assets={assets} employees={employees} onSync={()=>loadData(true)} syncing={syncing}/>
+      <main className="md:ml-[236px] p-4 md:p-8 pb-24 md:pb-10" style={{minHeight:'100vh'}}>
+        {page===PAGES.DASH && <Dashboard assets={assets} history={history} setPage={setPage}/>}
+        {page===PAGES.PC   && <AssetPage {...ap('pc')}/>}
+        {page===PAGES.PR   && <AssetPage {...ap('pr')}/>}
+        {page===PAGES.SV   && <AssetPage {...ap('sv')}/>}
+        {page===PAGES.SUM  && <SummaryPage assets={assets} onExport={exportSummary}/>}
+        {page===PAGES.HIST && <HistoryPage history={history} onExport={exportHistory}/>}
+        {page===PAGES.EMP  && <EmployeePage employees={employees} assets={assets} history={history} onAdd={addEmployee} onEdit={editEmployee} onDelete={deleteEmployee} onExport={exportEmployee}/>}
+        {page===PAGES.FIN  && <FinancePage assets={assets} onExport={exportFinance}/>}
+      </main>
+      <BottomNav page={page} setPage={setPage} assets={assets} employees={employees}/>
+      {toast&&<Toast msg={toast.msg} type={toast.type} onClose={()=>setToast(null)}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
